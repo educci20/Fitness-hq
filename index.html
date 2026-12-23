@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101713"><title>FITNESS HQ</title>
+<style>
+:root{--bg:#0b110e;--panel:#141e18;--panel2:#1b2921;--line:#293a30;--text:#eef5ef;--muted:#9aab9e;--green:#78db91;--green2:#2c9a56;--amber:#e7bd69;--red:#ef817d}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,Segoe UI,sans-serif}
+header{position:sticky;top:0;z-index:5;background:#0d1510ed;border-bottom:1px solid var(--line);backdrop-filter:blur(12px);padding:14px max(18px,calc((100vw - 1180px)/2));display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{font-weight:900;letter-spacing:2px;font-size:18px}.brand span{color:var(--green)}.sub{font-size:11px;color:var(--muted);letter-spacing:1.4px}
+nav{display:flex;gap:7px;overflow:auto;padding:12px max(18px,calc((100vw - 1180px)/2));border-bottom:1px solid var(--line);background:var(--bg)}
+button,.btn{border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:9px 13px;border-radius:9px;font:inherit;cursor:pointer}
+button:hover,.btn:hover{border-color:var(--green)}button.active{background:var(--green);color:#07120b;border-color:var(--green);font-weight:750}
+button.primary{background:var(--green2);border-color:var(--green2);color:white;font-weight:700}button.danger{color:var(--red)}
+main{max-width:1180px;margin:auto;padding:22px 18px 80px}.page{display:none}.page.active{display:block}
+h1{font-size:28px;margin:4px 0 3px}h2{font-size:18px;margin:0 0 14px}h3{font-size:15px;margin:0 0 9px}.muted{color:var(--muted)}.small{font-size:12px;color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:18px 0}.two{display:grid;grid-template-columns:1.3fr 1fr;gap:14px}.three{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;min-width:0}.metric{font-size:26px;font-weight:800;margin:4px 0}.metric small{font-size:13px;color:var(--muted);font-weight:500}
+.section{margin-top:18px}.row{display:flex;align-items:center;justify-content:space-between;gap:10px}.stack{display:grid;gap:10px}
+label{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}input,select,textarea{width:100%;background:#0d1510;border:1px solid var(--line);color:var(--text);padding:10px;border-radius:8px;font:inherit}textarea{min-height:72px;resize:vertical}
+.formgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.formgrid .wide{grid-column:1/-1}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:9px 6px;text-align:left;border-bottom:1px solid var(--line)}th{color:var(--muted);font-weight:600}
+.tag{display:inline-block;padding:3px 8px;border-radius:20px;background:#203629;color:var(--green);font-size:11px}
+.bar{height:8px;background:#26352b;border-radius:10px;overflow:hidden}.bar i{display:block;height:100%;background:var(--green);border-radius:10px}
+.day{padding:12px;border:1px solid var(--line);border-radius:10px;background:#101912}.day strong{display:block}.day select{margin-top:7px}
+.empty{padding:18px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:10px}
+canvas{width:100%;height:210px;display:block}
+.check{display:flex;align-items:center;gap:9px;margin:8px 0}.check input{width:auto;accent-color:var(--green)}
+footer{color:var(--muted);font-size:11px;text-align:center;margin-top:28px}
+@media(max-width:760px){.grid{grid-template-columns:repeat(2,1fr)}.two,.three{grid-template-columns:1fr}.formgrid{grid-template-columns:repeat(2,minmax(0,1fr))}h1{font-size:24px}header{padding:12px 16px}nav{padding:10px 12px}main{padding:18px 12px 70px}}
+@media(max-width:400px){.formgrid{grid-template-columns:1fr}.formgrid .wide{grid-column:auto}}
+</style></head>
+<body>
+<header><div><div class="brand">FITNESS <span>HQ</span></div><div class="sub">BUILD CAPACITY. TRACK PROGRESS.</div></div><div class="small" id="today"></div></header>
+<nav id="nav">
+<button class="active" data-page="dashboard">Dashboard</button><button data-page="training">Training</button><button data-page="cycling">Cycling</button><button data-page="progress">Progress</button><button data-page="nutrition">Nutrition</button><button data-page="settings">Settings</button>
+</nav>
+<main>
+<section class="page active" id="dashboard">
+<div class="row"><div><div class="sub">OVERVIEW</div><h1>Your dashboard</h1><div class="muted">Consistency beats perfect programming.</div></div><span class="tag">LOCAL DATA</span></div>
+<div class="grid">
+<div class="card"><div class="small">CURRENT WEIGHT</div><div class="metric" id="dashWeight">—</div><div class="small">Goal <span id="dashGoal">175</span> lb</div></div>
+<div class="card"><div class="small">TO GOAL</div><div class="metric" id="dashRemaining">—</div><div class="small">Based on latest entry</div></div>
+<div class="card"><div class="small">RIDES LOGGED</div><div class="metric" id="dashRides">0</div><div class="small">All-time</div></div>
+<div class="card"><div class="small">LONGEST RIDE</div><div class="metric" id="dashLongest">0 <small>mi</small></div><div class="small">All-time distance</div></div>
+</div>
+<div class="two">
+<div class="card"><h2>This week</h2><div id="weekSummary"></div><div class="small" style="margin-top:10px">Use Training to edit your weekly plan and log completed sessions.</div></div>
+<div class="card"><h2>Current targets</h2><div class="row"><span class="muted">Weight</span><strong id="targetWeight">175 lb</strong></div><div class="bar" style="margin:9px 0 14px"><i id="weightBar" style="width:0%"></i></div><div class="row"><span class="muted">Century ride</span><strong>100 miles · 2027</strong></div><p class="small">Build endurance gradually. Your knee is a hard constraint, not something to train through.</p></div>
+</div>
+<div class="section card"><h2>Recent activity</h2><div id="recentActivity" class="empty">No activity logged yet. Add a ride, workout, or weigh-in to get started.</div></div>
+</section>
+
+<section class="page" id="training"><div class="sub">PLAN + EXECUTION</div><h1>Training</h1><p class="muted">Edit the weekly structure, then record what you actually completed.</p>
+<div class="card section"><h2>Weekly schedule</h2><div id="schedule" class="grid" style="grid-template-columns:repeat(7,minmax(0,1fr))"></div><div class="small">Starting template is deliberately conservative: three strength sessions, two rides, one optional recovery day. Add volume only when recovery and knee tolerance support it.</div></div>
+<div class="two section">
+<div class="card"><h2>Log a workout</h2><form id="workoutForm" class="formgrid">
+<div><label>Date</label><input name="date" type="date" required></div><div><label>Session</label><select name="type"><option>Upper body</option><option>Lower body / rehab-approved</option><option>Full body</option><option>Mobility / recovery</option><option>Other</option></select></div><div><label>Duration (min)</label><input name="duration" type="number" min="0" step="1"></div>
+<div class="wide"><label>Exercises / work completed</label><textarea name="details" placeholder="Exercise, sets, reps, load, RPE…"></textarea></div><div class="wide"><label>Knee response / notes</label><textarea name="notes" placeholder="Pain, swelling, tolerance, energy…"></textarea></div><div class="wide"><button class="primary">Save workout</button></div>
+</form></div>
+<div class="card"><h2>Exercise library</h2><p class="small">A starting reference, not medical clearance. Do not perform movements that provoke pain. Lower-body exercise selection and loading should be cleared by your orthopedic clinician or PT.</p>
+<div id="exerciseLibrary"></div></div></div>
+<div class="card section"><h2>Workout history</h2><div id="workoutHistory"></div></div>
+</section>
+
+<section class="page" id="cycling"><div class="sub">ENDURANCE DEVELOPMENT</div><h1>Cycling log</h1><p class="muted">Build toward 100 miles without turning every ride into a test.</p>
+<div class="grid"><div class="card"><div class="small">TOTAL DISTANCE</div><div class="metric" id="totalMiles">0 <small>mi</small></div></div><div class="card"><div class="small">LONGEST RIDE</div><div class="metric" id="longestRide">0 <small>mi</small></div></div><div class="card"><div class="small">AVERAGE SPEED</div><div class="metric" id="avgSpeed">—</div></div><div class="card"><div class="small">RIDES</div><div class="metric" id="rideCount">0</div></div></div>
+<div class="two section"><div class="card"><h2>Log a ride</h2><form id="rideForm" class="formgrid">
+<div><label>Date</label><input name="date" type="date" required></div><div><label>Distance (mi)</label><input name="distance" type="number" min="0" step=".1" required></div><div><label>Moving time (minutes)</label><input name="minutes" type="number" min="0" step="1"></div>
+<div><label>Average speed (mph)</label><input name="speed" type="number" min="0" step=".1"></div><div><label>Ride type</label><select name="type"><option>Endurance</option><option>Intervals</option><option>Gravel</option><option>Recovery</option><option>Long ride</option><option>Other</option></select></div><div><label>Effort (1–10)</label><input name="effort" type="number" min="1" max="10"></div>
+<div class="wide"><label>Notes / route / fueling</label><textarea name="notes"></textarea></div><div class="wide"><button class="primary">Save ride</button></div>
+</form></div><div class="card"><h2>Century progression</h2><div class="metric" id="centuryDistance">0%</div><div class="bar"><i id="centuryBar" style="width:0%"></i></div><p class="small">This is your longest logged ride divided by 100 miles, not a prediction of readiness. A safe century build needs repeated long rides, fueling practice, and recovery.</p><h3>Ride principles</h3><ul class="small"><li>Most riding should feel conversational.</li><li>Increase long-ride distance gradually.</li><li>Practice eating and drinking before you feel depleted.</li><li>Stop and reassess if knee pain changes your pedaling.</li></ul></div></div>
+<div class="card section"><h2>Ride history</h2><div id="rideHistory"></div></div></section>
+
+<section class="page" id="progress"><div class="sub">MEASURE WHAT MATTERS</div><h1>Progress</h1><p class="muted">Use trends, not single readings. Body-fat estimates are optional and inherently noisy.</p>
+<div class="two section"><div class="card"><h2>Log body metrics</h2><form id="metricForm" class="formgrid">
+<div><label>Date</label><input name="date" type="date" required></div><div><label>Weight (lb)</label><input name="weight" type="number" min="0" step=".1" required></div><div><label>Waist (in)</label><input name="waist" type="number" min="0" step=".1"></div><div><label>Body fat % (optional)</label><input name="bodyfat" type="number" min="0" max="70" step=".1"></div><div class="wide"><label>Notes</label><textarea name="notes" placeholder="Measurement conditions, photos, strength, recovery…"></textarea></div><div class="wide"><button class="primary">Save measurements</button></div></form></div>
+<div class="card"><h2>Weight trend</h2><canvas id="weightChart" width="600" height="230"></canvas><div class="small">Entries are plotted in date order. Consistent morning conditions make comparisons more useful.</div></div></div>
+<div class="card section"><h2>Measurement history</h2><div id="metricHistory"></div></div>
+</section>
+
+<section class="page" id="nutrition"><div class="sub">FUEL + PREP</div><h1>Nutrition HQ</h1><p class="muted">Simple meals, planned portions, and a freezer that makes the easy choice the good choice.</p>
+<div class="two section"><div class="card"><h2>Add freezer meal</h2><form id="mealForm" class="formgrid"><div class="wide"><label>Meal name</label><input name="name" required placeholder="Turkey taco bowl"></div><div><label>Portions</label><input name="portions" type="number" min="1" value="1"></div><div><label>Prepared date</label><input name="date" type="date"></div><div><label>Protein (g/portion, optional)</label><input name="protein" type="number" min="0"></div><div class="wide"><label>Thaw / reheat instructions</label><textarea name="instructions" placeholder="Move to fridge the night before; reheat until steaming…"></textarea></div><div class="wide"><button class="primary">Add meal</button></div></form></div>
+<div class="card"><h2>Meal-prep checklist</h2><div id="prepChecks"></div><div class="small">Use this as a repeatable weekly checklist. Checkboxes reset when you reload; inventory is saved.</div></div></div>
+<div class="card section"><h2>Freezer inventory</h2><div id="mealInventory"></div></div>
+<div class="three section"><div class="card"><h3>Meal structure</h3><p class="small">Two or three meals are fine. Breakfast is not mandatory. Aim for a substantial protein source at each main meal.</p></div><div class="card"><h3>Portion control</h3><p class="small">Portion meals before storing. Plate snacks instead of eating from large packages. Make water the default drink.</p></div><div class="card"><h3>Ride fueling</h3><p class="small">Do not under-fuel long rides to accelerate weight loss. Practice carbohydrate and fluid intake on the bike.</p></div></div>
+</section>
+
+<section class="page" id="settings"><div class="sub">CONTROL CENTER</div><h1>Settings & backups</h1><div class="two section"><div class="card"><h2>Your targets</h2><form id="settingsForm" class="formgrid"><div><label>Starting weight (lb)</label><input name="startWeight" type="number" step=".1"></div><div><label>Goal weight (lb)</label><input name="goalWeight" type="number" step=".1"></div><div><label>Century goal year</label><input name="goalYear" type="number" min="2026" max="2040"></div><div class="wide"><button class="primary">Save targets</button></div></form><p class="small">Targets can change. The app does not treat estimated body-fat percentage as a precise measurement.</p></div>
+<div class="card"><h2>Data portability</h2><p class="small">Your records are stored in this browser on this device. They do not automatically sync to your other devices. Export a backup regularly and import it on the other device.</p><div class="actions"><button class="primary" id="exportBtn">Export backup (.json)</button><label class="btn" for="importFile" style="margin:0;color:var(--text)">Import backup</label><input id="importFile" type="file" accept=".json,application/json" style="display:none"></div><p class="small">Import replaces the current local dataset. Export first if you want to preserve it.</p><button class="danger" id="resetBtn">Erase all local data</button></div></div>
+<div class="card section"><h2>Privacy & limitations</h2><ul class="small"><li>No account, analytics, or external database is used by this app.</li><li>Anyone with access to this browser profile may be able to access its saved data.</li><li>Clearing browser/site data can erase records. Keep JSON backups.</li><li>GitHub Pages hosts the app files publicly; personal records remain in browser storage.</li></ul></div></section>
+<footer>FITNESS HQ · Your training records stay in this browser · Version 1.0</footer>
+</main>
+<script>
+const KEY='fitnessHQ_v1';
+const defaults={settings:{startWeight:190,goalWeight:175,goalYear:2027},schedule:[
+['Monday','Upper body'],['Tuesday','Cycling intervals'],['Wednesday','Recovery / PT-approved'],['Thursday','Endurance ride'],['Friday','Upper body'],['Saturday','Long ride'],['Sunday','Rest / optional mobility']],workouts:[],rides:[],metrics:[],meals:[]};
+let data=load();
+function load(){try{return {...structuredClone(defaults),...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){return structuredClone(defaults)}}
+function save(){localStorage.setItem(KEY,JSON.stringify(data));render()}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function dateNow(){return new Date().toISOString().slice(0,10)}
+document.getElementById('today').textContent=new Date().toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));b.classList.add('active');document.getElementById(b.dataset.page).classList.add('active');render()});
+document.querySelectorAll('form [name="date"]').forEach(x=>x.value=dateNow());
+const exerciseText=[
+['Upper body','Chest-supported row, pulldown, machine chest press, dumbbell shoulder press, lateral raise, triceps pressdown, curl.'],
+['Lower body','Only clinician/PT-approved movements. Avoid any exercise that causes pain; no assumption that squats, leg press, lunges, or curls are appropriate.'],
+['Cycling','Easy endurance, controlled intervals, cadence work, long steady ride. Adjust based on knee response.'],
+['Recovery','Gentle mobility or easy movement only if comfortable and approved.']
+];
+function table(rows,cols,empty){if(!rows.length)return `<div class="empty">${empty}</div>`;return `<div style="overflow:auto"><table><thead><tr>${cols.map(c=>`<th>${c}</th>`).join('')}<th></th></tr></thead><tbody>${rows.map(r=>`<tr>${r.cells.map(v=>`<td>${v}</td>`).join('')}<td><button class="danger" data-del="${r.kind}" data-id="${r.id}">Delete</button></td></tr>`).join('')}</tbody></table></div>`}
+function bindDeletes(){document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{if(!confirm('Delete this entry?'))return;data[b.dataset.del]=data[b.dataset.del].filter(x=>x.id!==b.dataset.id);save()})}
+function render(){
+const latest=[...data.metrics].sort((a,b)=>b.date.localeCompare(a.date))[0], goal=Number(data.settings.goalWeight||175);
+document.getElementById('dashWeight').textContent=latest?`${latest.weight} lb`:'—';document.getElementById('dashGoal').textContent=goal;document.getElementById('dashRemaining').textContent=latest?`${Math.max(0,latest.weight-goal).toFixed(1)} lb`:'—';document.getElementById('targetWeight').textContent=goal+' lb';
+let start=Number(data.settings.startWeight||190), current=latest?latest.weight:start;document.getElementById('weightBar').style.width=Math.max(0,Math.min(100,(start-current)/(start-goal||1)*100))+'%';
+let rides=data.rides, longest=Math.max(0,...rides.map(x=>Number(x.distance)));document.getElementById('dashRides').textContent=rides.length;document.getElementById('dashLongest').innerHTML=longest+' <small>mi</small>';
+document.getElementById('weekSummary').innerHTML=data.schedule.map(([d,t])=>`<div class="row" style="padding:6px 0;border-bottom:1px solid var(--line)"><strong>${d}</strong><span class="small">${esc(t)}</span></div>`).join('');
+let acts=[...data.rides.map(x=>({...x,label:'Ride',detail:`${x.distance} mi · ${x.type}`})),...data.workouts.map(x=>({...x,label:'Workout',detail:x.type})),...data.metrics.map(x=>({...x,label:'Weigh-in',detail:x.weight+' lb'}))].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,5);
+document.getElementById('recentActivity').className=acts.length?'':'empty';document.getElementById('recentActivity').innerHTML=acts.length?acts.map(x=>`<div class="row" style="padding:8px 0;border-bottom:1px solid var(--line)"><div><strong>${x.label}</strong><div class="small">${esc(x.detail)}</div></div><span class="small">${x.date}</span></div>`).join(''):'No activity logged yet. Add a ride, workout, or weigh-in to get started.';
+document.getElementById('schedule').innerHTML=data.schedule.map((x,i)=>`<div class="day"><strong>${x[0]}</strong><select data-day="${i}">${['Rest','Upper body','Lower body / PT-approved','Full body','Cycling intervals','Endurance ride','Long ride','Recovery / PT-approved','Mobility'].map(v=>`<option ${v===x[1]?'selected':''}>${v}</option>`).join('')}</select></div>`).join('');
+document.querySelectorAll('[data-day]').forEach(s=>s.onchange=()=>{data.schedule[+s.dataset.day][1]=s.value;save()});
+document.getElementById('exerciseLibrary').innerHTML=exerciseText.map(x=>`<div style="padding:8px 0;border-bottom:1px solid var(--line)"><strong>${x[0]}</strong><div class="small">${x[1]}</div></div>`).join('');
+document.getElementById('workoutHistory').innerHTML=table(data.workouts.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(x=>({kind:'workouts',id:x.id,cells:[x.date,esc(x.type),x.duration||'—',esc(x.details||x.notes||'')]})),['Date','Session','Minutes','Details'],'No workouts logged.');
+document.getElementById('totalMiles').innerHTML=rides.reduce((s,x)=>s+Number(x.distance),0).toFixed(1)+' <small>mi</small>';document.getElementById('longestRide').innerHTML=longest+' <small>mi</small>';let valid=rides.filter(x=>Number(x.speed)>0);document.getElementById('avgSpeed').textContent=valid.length?(valid.reduce((s,x)=>s+Number(x.speed),0)/valid.length).toFixed(1)+' mph':'—';document.getElementById('rideCount').textContent=rides.length;
+document.getElementById('centuryDistance').textContent=Math.min(100,longest)+'%';document.getElementById('centuryBar').style.width=Math.min(100,longest)+'%';
+document.getElementById('rideHistory').innerHTML=table(rides.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(x=>({kind:'rides',id:x.id,cells:[x.date,`${x.distance} mi`,x.speed?x.speed+' mph':'—',esc(x.type),esc(x.notes||'')]})),['Date','Distance','Avg speed','Type','Notes'],'No rides logged.');
+document.getElementById('metricHistory').innerHTML=table(data.metrics.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(x=>({kind:'metrics',id:x.id,cells:[x.date,x.weight+' lb',x.waist?x.waist+' in':'—',x.bodyfat?x.bodyfat+'%':'—']})),['Date','Weight','Waist','Body fat'],'No measurements logged.');
+drawChart();
+document.getElementById('mealInventory').innerHTML=data.meals.length?data.meals.map(m=>`<div class="row" style="padding:10px 0;border-bottom:1px solid var(--line)"><div><strong>${esc(m.name)}</strong><div class="small">${m.portions} portions · ${m.date||'date not set'} · ${m.protein?m.protein+'g protein/portion':''}</div><div class="small">${esc(m.instructions||'')}</div></div><button class="danger" data-del="meals" data-id="${m.id}">Remove</button></div>`).join(''):'<div class="empty">No freezer meals yet.</div>';
+bindDeletes();
+}
+function drawChart(){let c=document.getElementById('weightChart'),ctx=c.getContext('2d'),w=c.width,h=c.height;ctx.clearRect(0,0,w,h);let a=data.metrics.slice().sort((x,y)=>x.date.localeCompare(y.date));ctx.strokeStyle='#304337';ctx.lineWidth=1;for(let i=0;i<5;i++){let y=15+i*(h-40)/4;ctx.beginPath();ctx.moveTo(40,y);ctx.lineTo(w-12,y);ctx.stroke()}if(!a.length){ctx.fillStyle='#9aab9e';ctx.font='16px system-ui';ctx.fillText('Add measurements to see your trend',40,110);return}let vals=a.map(x=>Number(x.weight)),lo=Math.min(...vals)-2,hi=Math.max(...vals)+2;if(lo===hi){lo-=1;hi+=1}ctx.strokeStyle='#78db91';ctx.lineWidth=3;ctx.beginPath();a.forEach((x,i)=>{let px=45+(a.length===1?0:i*(w-75)/(a.length-1)),py=15+(hi-x.weight)/(hi-lo)*(h-45);i?ctx.lineTo(px,py):ctx.moveTo(px,py)});ctx.stroke();a.forEach((x,i)=>{let px=45+(a.length===1?0:i*(w-75)/(a.length-1)),py=15+(hi-x.weight)/(hi-lo)*(h-45);ctx.fillStyle='#78db91';ctx.beginPath();ctx.arc(px,py,4,0,Math.PI*2);ctx.fill()});ctx.fillStyle='#9aab9e';ctx.font='12px system-ui';ctx.fillText(hi.toFixed(1)+' lb',3,18);ctx.fillText(lo.toFixed(1)+' lb',3,h-20)}
+document.getElementById('workoutForm').onsubmit=e=>{e.preventDefault();let f=new FormData(e.target);data.workouts.push({id:crypto.randomUUID(),date:f.get('date'),type:f.get('type'),duration:f.get('duration'),details:f.get('details'),notes:f.get('notes')});e.target.reset();e.target.elements.date.value=dateNow();save()};
+document.getElementById('rideForm').onsubmit=e=>{e.preventDefault();let f=new FormData(e.target);data.rides.push({id:crypto.randomUUID(),date:f.get('date'),distance:f.get('distance'),minutes:f.get('minutes'),speed:f.get('speed'),type:f.get('type'),effort:f.get('effort'),notes:f.get('notes')});e.target.reset();e.target.elements.date.value=dateNow();save()};
+document.getElementById('metricForm').onsubmit=e=>{e.preventDefault();let f=new FormData(e.target);data.metrics.push({id:crypto.randomUUID(),date:f.get('date'),weight:f.get('weight'),waist:f.get('waist'),bodyfat:f.get('bodyfat'),notes:f.get('notes')});e.target.reset();e.target.elements.date.value=dateNow();save()};
+document.getElementById('mealForm').onsubmit=e=>{e.preventDefault();let f=new FormData(e.target);data.meals.push({id:crypto.randomUUID(),name:f.get('name'),portions:f.get('portions'),date:f.get('date'),protein:f.get('protein'),instructions:f.get('instructions')});e.target.reset();save()};
+document.getElementById('settingsForm').onsubmit=e=>{e.preventDefault();let f=new FormData(e.target);data.settings={startWeight:Number(f.get('startWeight')),goalWeight:Number(f.get('goalWeight')),goalYear:Number(f.get('goalYear'))};save();alert('Targets saved.')};
+function fillSettings(){let f=document.getElementById('settingsForm');Object.entries(data.settings).forEach(([k,v])=>{if(f.elements[k])f.elements[k].value=v})}
+document.getElementById('prepChecks').innerHTML=['Choose 2–3 batch-cook meals','Cook and portion protein','Prepare vegetables / sides','Label meals with date and portions','Move tomorrow’s meal to the fridge','Plan ride snacks and fluids'].map(x=>`<label class="check"><input type="checkbox"> ${x}</label>`).join('');
+document.getElementById('exportBtn').onclick=()=>{let blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='fitness-hq-backup-'+dateNow()+'.json';a.click();URL.revokeObjectURL(a.href)};
+document.getElementById('importFile').onchange=async e=>{let file=e.target.files[0];if(!file)return;try{let x=JSON.parse(await file.text());if(!x.settings||!Array.isArray(x.rides)||!Array.isArray(x.metrics))throw Error();if(!confirm('Replace all current FITNESS HQ data with this backup?'))return;data={...structuredClone(defaults),...x};save();fillSettings();alert('Backup imported.')}catch(err){alert('That file does not look like a valid FITNESS HQ backup.')}e.target.value=''};
+document.getElementById('resetBtn').onclick=()=>{if(confirm('Permanently erase all FITNESS HQ data from this browser? Export a backup first if needed.')){data=structuredClone(defaults);save();fillSettings()}};
+fillSettings();render();
+</script></body></html>
