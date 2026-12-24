@@ -359,7 +359,8 @@ async function showRoutePreview(coords){
  map.fitBounds(line.getBounds(),{padding:[24,24]});
  setTimeout(()=>map.invalidateSize(),100);
 }
-showRoutePreview(coords);\ndocument.getElementById('downloadRoute').onclick=async()=>{
+showRoutePreview(coords);
+document.getElementById('downloadRoute').onclick=async()=>{
 try{const gpxResponse=await fetch(gpxUrl);if(!gpxResponse.ok)throw Error('GPX download service unavailable');const blob=new Blob([await gpxResponse.text()],{type:'application/gpx+xml'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='fitness-hq-route.gpx';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url)}catch(err){window.open(gpxUrl,'_blank','noopener');status.textContent='Your browser opened the GPX service directly. Save the GPX file from that page.'}
 };
 status.textContent='Route ready. Review it carefully before riding.';
