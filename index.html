@@ -86,6 +86,13 @@ footer{color:var(--muted);font-size:11px;text-align:center;margin-top:28px}
 </form><div id="routeStatus" class="small" aria-live="polite" style="margin-top:10px">Route calculations use OpenStreetMap-based public services. Check the route and road conditions before riding.</div><div id="routeResult"></div></div>
 <div class="card section"><h2>Hunterdon County route ideas</h2><p class="small">Published local routes, prioritized around Flemington. Some gravel routes start a short drive away; check the linked route page for the exact start. Use the surface filter to match your bike.</p>
 <div class="formgrid"><div><label>Surface / bike</label><select id="suggestStyle"><option value="all">All ride types</option><option value="road">Road · road bike</option><option value="gravel">Gravel · gravel bike</option><option value="mixed">Mixed · gravel bike</option></select></div><div><label>Minimum distance (mi)</label><input id="suggestMin" type="number" min="0" placeholder="0"></div><div><label>Maximum distance (mi)</label><input id="suggestMax" type="number" min="0" placeholder="Any"></div><div><label>Minimum climbing (ft)</label><input id="suggestMinClimb" type="number" min="0" placeholder="Any"></div><div><label>Maximum climbing (ft)</label><input id="suggestClimb" type="number" min="0" placeholder="Any"></div></div><div id="routeSuggestions" class="stack section"></div></div>
+<div class="card section"><h2>My Routes Library</h2><p class="small">Save routes you build here, or import GPX files from a GPS computer or another cycling app. Your library is stored locally on this device.</p><div class="formgrid"><div class="wide"><label for="routeGpxImport">Import a GPX route</label><input id="routeGpxImport" type="file" accept=".gpx,application/gpx+xml,application/xml,text/xml"></div></div><div id="savedRoutesList" class="stack section"></div></div>
+<div class="card section"><h2>Discover popular routes</h2><p class="small">Use community activity and public route collections to find roads other cyclists actually ride. Popularity layers show aggregated activity, not a guarantee that a road is safe or suitable.</p><div class="stack">
+<div class="meal-row"><div><strong>Strava Maps & Global Heatmap</strong><div class="small">Explore popular cycling corridors from aggregated public activity. Strava community route suggestions and route creation features may require a subscription.</div><a href="https://www.strava.com/maps" target="_blank" rel="noopener">Explore Strava Maps</a></div></div>
+<div class="meal-row"><div><strong>Ride with GPS · Explore</strong><div class="small">Search public community routes, inspect route details, and browse curated local collections.</div><a href="https://ridewithgps.com/explore" target="_blank" rel="noopener">Explore Ride with GPS</a> · <a href="https://ridewithgps.com/groups/Bike-Hunterdon" target="_blank" rel="noopener">Bike Hunterdon group</a> · <a href="https://ridewithgps.com/heatmap" target="_blank" rel="noopener">Ride with GPS Heatmap</a></div></div>
+<div class="meal-row"><div><strong>Komoot · Flemington road rides</strong><div class="small">Community route ideas and popular rides around Flemington.</div><a href="https://www.komoot.com/guide/2180935/road-cycling-routes-around-flemington" target="_blank" rel="noopener">Browse Flemington road routes</a></div></div>
+<div class="meal-row"><div><strong>Bike Hunterdon · Local route library</strong><div class="small">Official Hunterdon County route collection with road, gravel, and mixed-surface rides.</div><a href="https://www.bikehunterdon.org/routes" target="_blank" rel="noopener">Browse Hunterdon County routes</a></div></div>
+</div></div>
 <div class="card section"><h2>Today's training recommendation</h2><div id="routeTrainingAdvice"></div></div></section>
 
 <section class="page" id="progress"><div class="sub">MEASURE WHAT MATTERS</div><h1>Progress</h1><p class="muted">Use trends, not single readings. Body-fat estimates are optional and inherently noisy.</p>
@@ -117,9 +124,9 @@ footer{color:var(--muted);font-size:11px;text-align:center;margin-top:28px}
 <script>
 const KEY='fitnessHQ_v1';
 const defaults={settings:{startWeight:190,goalWeight:175,goalYear:2027},schedule:[
-['Monday','Upper body'],['Tuesday','Cycling intervals'],['Wednesday','Recovery / PT-approved'],['Thursday','Endurance ride'],['Friday','Upper body'],['Saturday','Long ride'],['Sunday','Rest / optional mobility']],workouts:[],rides:[],metrics:[],meals:[],dailyChecks:{},weeklyPrep:{},prepMeals:[],foodLog:[]};
+['Monday','Upper body'],['Tuesday','Cycling intervals'],['Wednesday','Recovery / PT-approved'],['Thursday','Endurance ride'],['Friday','Upper body'],['Saturday','Long ride'],['Sunday','Rest / optional mobility']],workouts:[],rides:[],metrics:[],meals:[],dailyChecks:{},weeklyPrep:{},prepMeals:[],foodLog:[],savedRoutes:[]};
 let data=load();
-function load(){try{let x=JSON.parse(localStorage.getItem(KEY)||'{}');return {...structuredClone(defaults),...x,dailyChecks:x.dailyChecks||{},weeklyPrep:x.weeklyPrep||{},prepMeals:x.prepMeals||[],foodLog:x.foodLog||[]}}catch(e){return {...structuredClone(defaults),dailyChecks:{}}}}
+function load(){try{let x=JSON.parse(localStorage.getItem(KEY)||'{}');return {...structuredClone(defaults),...x,dailyChecks:x.dailyChecks||{},weeklyPrep:x.weeklyPrep||{},prepMeals:x.prepMeals||[],foodLog:x.foodLog||[],savedRoutes:x.savedRoutes||[]}}catch(e){return {...structuredClone(defaults),dailyChecks:{}}}}
 function save(){localStorage.setItem(KEY,JSON.stringify(data));render()}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function dateNow(){return new Date().toISOString().slice(0,10)}
@@ -311,6 +318,36 @@ const rows=await res.json();if(!rows.length)throw Error('Could not find: '+q+'. 
 return {lat:Number(rows[0].lat),lon:Number(rows[0].lon),label:rows[0].display_name};
 }
 function haversine(a,b){const R=6371000,rad=x=>x*Math.PI/180,dLat=rad(b[1]-a[1]),dLon=rad(b[0]-a[0]),q=Math.sin(dLat/2)**2+Math.cos(rad(a[1]))*Math.cos(rad(b[1]))*Math.sin(dLon/2)**2;return 2*R*Math.asin(Math.sqrt(q))}
+
+let currentRouteDraft=null;
+function renderSavedRoutes(){
+ const el=document.getElementById('savedRoutesList');if(!el)return;
+ const routes=data.savedRoutes||[];
+ el.innerHTML=routes.length?routes.slice().sort((a,b)=>(b.savedAt||'').localeCompare(a.savedAt||'')).map(r=>'<div class="meal-row"><div style="min-width:0;flex:1"><strong>'+esc(r.name)+'</strong><div class="small">'+Number(r.distance||0).toFixed(1)+' mi · '+esc(r.surface||'Cycling')+(r.climb?' · '+Math.round(r.climb).toLocaleString()+' ft climbing':'')+' · Saved '+esc(r.savedAt||'')+'</div><div class="small">'+esc(r.start||'')+(r.end?' → '+esc(r.end):'')+'</div>'+(r.notes?'<p class="small">'+esc(r.notes)+'</p>':'')+'</div><div class="actions" style="margin:0;align-items:center"><button type="button" data-route-download="'+esc(r.id)+'">GPX</button>'+(r.mapUrl?'<a href="'+esc(r.mapUrl)+'" target="_blank" rel="noopener">Map</a>':'')+'<button type="button" class="danger" data-route-delete="'+esc(r.id)+'">Delete</button></div></div>').join(''):'<div class="empty">No saved routes yet. Build a route above and tap “Save to My Routes,” or import a GPX file.</div>';
+ el.querySelectorAll('[data-route-delete]').forEach(b=>b.onclick=()=>{data.savedRoutes=data.savedRoutes.filter(x=>x.id!==b.dataset.routeDelete);save()});
+ el.querySelectorAll('[data-route-download]').forEach(b=>b.onclick=()=>{const route=data.savedRoutes.find(x=>x.id===b.dataset.routeDownload);if(!route)return;const xml=route.gpxData||makeRouteGpx(route);const blob=new Blob([xml],{type:'application/gpx+xml'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=(route.name||'fitness-hq-route').replace(/[^a-z0-9-_]+/gi,'-').toLowerCase()+'.gpx';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url)});
+}
+function makeRouteGpx(route){
+ const points=route.coords||[];const escXml=v=>String(v??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+ const track=points.map(p=>'<trkpt lat="'+p[1]+'" lon="'+p[0]+'">'+(p.length>2&&Number.isFinite(Number(p[2]))?'<ele>'+p[2]+'</ele>':'')+'</trkpt>').join('');
+ return '<?xml version="1.0" encoding="UTF-8"?><gpx version="1.1" creator="FITNESS HQ" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>'+escXml(route.name||'FITNESS HQ route')+'</name><trkseg>'+track+'</trkseg></trk></gpx>';
+}
+document.getElementById('routeGpxImport').onchange=async e=>{
+ const file=e.target.files?.[0];if(!file)return;
+ try{
+  const raw=await file.text(),xml=new DOMParser().parseFromString(raw,'application/xml');
+  if(xml.querySelector('parsererror'))throw Error('This file is not valid GPX/XML.');
+  let nodes=Array.from(xml.getElementsByTagName('trkpt'));if(!nodes.length)nodes=Array.from(xml.getElementsByTagName('rtept'));
+  if(!nodes.length)throw Error('No track or route points were found in this GPX file.');
+  const coords=nodes.map(n=>{const p=[Number(n.getAttribute('lon')),Number(n.getAttribute('lat'))],el=n.getElementsByTagName('ele')[0];if(el&&el.textContent.trim()!=='')p.push(Number(el.textContent));return p}).filter(p=>Number.isFinite(p[0])&&Number.isFinite(p[1]));
+  if(coords.length<2)throw Error('The GPX file needs at least two valid route points.');
+  let metres=0,climb=0;for(let i=1;i<coords.length;i++){metres+=haversine(coords[i-1],coords[i]);if(coords[i].length>2&&coords[i-1].length>2){const dz=coords[i][2]-coords[i-1][2];if(dz>0)climb+=dz}}
+  const name=xml.getElementsByTagName('name')[0]?.textContent?.trim()||file.name.replace(/\.gpx$/i,'');
+  data.savedRoutes.push({id:crypto.randomUUID(),name,distance:metres/1609.344,climb:climb?climb*3.28084:0,surface:'Imported GPX',start:'Imported route',end:'',coords,savedAt:dateNow(),gpxData:raw,notes:'Imported from '+file.name});
+  save();
+ }catch(err){alert('Could not import route: '+err.message)}
+ e.target.value='';
+};
 document.getElementById('routeForm').onsubmit=async e=>{
 e.preventDefault();const f=new FormData(e.target),status=document.getElementById('routeStatus'),out=document.getElementById('routeResult'),btn=document.getElementById('buildRoute');
 btn.disabled=true;out.innerHTML='';status.textContent='Finding both locations…';
@@ -365,7 +402,7 @@ const miles=metres/1609.344,feet=ascent*3.28084,mins=f.get('minDistance')?Number
 const warnings=[];if(miles<mins||miles>maxm)warnings.push('Distance is outside your requested range.');if(feet>maxc)warnings.push('Climbing exceeds your requested maximum.');if(!coords.some(c=>c.length>2))warnings.push('Elevation was not included by the routing response; climbing could not be calculated.');
 const routeName='FITNESS HQ '+(sameStartEnd?'loop ':'')+rideStyle+' cycling route',gpxParams=new URLSearchParams({lonlats:routeLonlats,profile:routerProfile,alternativeidx:'0',format:'gpx',trackname:routeName});
 const gpxUrl='https://brouter.de/brouter?'+gpxParams.toString();
-out.innerHTML='<div class="workout-glossary"><strong>Route calculated</strong><p>'+start.label+' → '+end.label+'</p><div id="routePreviewMap" class="route-map" role="img" aria-label="Map preview of the calculated cycling route"></div><div class="grid"><div><div class="small">DISTANCE</div><strong>'+miles.toFixed(1)+' mi</strong></div><div><div class="small">CLIMBING</div><strong>'+(coords.some(c=>c.length>2)?Math.round(feet).toLocaleString()+' ft':'Not available')+'</strong></div><div><div class="small">DESCENT</div><strong>'+(coords.some(c=>c.length>2)?Math.round(descent*3.28084).toLocaleString()+' ft':'Not available')+'</strong></div></div>'+(warnings.length?'<p class="small" style="color:var(--amber)">'+warnings.join(' ')+'</p>':'<p class="small">This route meets the distance and climbing filters you entered.</p>')+'<div class="actions"><button type="button" class="primary" id="downloadRoute">Download GPX</button><a href="https://brouter.de/brouter-web/#map=12/'+start.lat+'/'+start.lon+'&lonlats='+routePoints.map(p=>p[0]+','+p[1]).join(';')+'&profile='+encodeURIComponent(routerProfile)+'" target="_blank" rel="noopener">Open route in BRouter map</a></div><p class="small">'+(sameStartEnd?'Loop route: starts and finishes at '+start.label+'. Target distance: '+(Number(f.get('loopDistance'))||15)+' mi; actual distance may differ. ':'Point-to-point route: '+start.label+' to '+end.label+'. ')+'Selected: '+(rideStyle==='road'?'road bike':'gravel bike')+'. The routing engine uses its road profile for road rides and its general cycling profile for gravel/mixed rides; it does not guarantee every surface is suitable. Inspect the route before riding.</p><p class="small">GPX is a route file you can upload to a route service. It does not automatically sync to an account.</p></div>';
+out.innerHTML='<div class="workout-glossary"><strong>Route calculated</strong><p>'+start.label+' → '+end.label+'</p><div id="routePreviewMap" class="route-map" role="img" aria-label="Map preview of the calculated cycling route"></div><div class="grid"><div><div class="small">DISTANCE</div><strong>'+miles.toFixed(1)+' mi</strong></div><div><div class="small">CLIMBING</div><strong>'+(coords.some(c=>c.length>2)?Math.round(feet).toLocaleString()+' ft':'Not available')+'</strong></div><div><div class="small">DESCENT</div><strong>'+(coords.some(c=>c.length>2)?Math.round(descent*3.28084).toLocaleString()+' ft':'Not available')+'</strong></div></div>'+(warnings.length?'<p class="small" style="color:var(--amber)">'+warnings.join(' ')+'</p>':'<p class="small">This route meets the distance and climbing filters you entered.</p>')+'<div class="actions"><button type="button" class="primary" id="downloadRoute">Download GPX</button><button type="button" id="saveCurrentRoute">Save to My Routes</button><a href="https://brouter.de/brouter-web/#map=12/'+start.lat+'/'+start.lon+'&lonlats='+routePoints.map(p=>p[0]+','+p[1]).join(';')+'&profile='+encodeURIComponent(routerProfile)+'" target="_blank" rel="noopener">Open route in BRouter map</a></div><p class="small">'+(sameStartEnd?'Loop route: starts and finishes at '+start.label+'. Target distance: '+(Number(f.get('loopDistance'))||15)+' mi; actual distance may differ. ':'Point-to-point route: '+start.label+' to '+end.label+'. ')+'Selected: '+(rideStyle==='road'?'road bike':'gravel bike')+'. The routing engine uses its road profile for road rides and its general cycling profile for gravel/mixed rides; it does not guarantee every surface is suitable. Inspect the route before riding.</p><p class="small">GPX is a route file you can upload to a route service. It does not automatically sync to an account.</p></div>';
 async function showRoutePreview(coords){
  const el=document.getElementById('routePreviewMap');if(!el)return;
  if(!window.L){
@@ -388,6 +425,8 @@ async function showRoutePreview(coords){
  map.fitBounds(line.getBounds(),{padding:[24,24]});
  setTimeout(()=>map.invalidateSize(),100);
 }
+currentRouteDraft={id:crypto.randomUUID(),name:(sameStartEnd?'Flemington loop':'Cycling route')+' · '+miles.toFixed(1)+' mi',distance:miles,climb:feet,surface:rideStyle==='road'?'Road':rideStyle==='gravel'?'Gravel':'Mixed surface',start:start.label,end:end.label,coords:coords.map(p=>p.slice()),savedAt:dateNow(),mapUrl:'https://brouter.de/brouter-web/#map=12/'+start.lat+'/'+start.lon+'&lonlats='+routePoints.map(p=>p[0]+','+p[1]).join(';')+'&profile='+encodeURIComponent(routerProfile)};
+document.getElementById('saveCurrentRoute').onclick=()=>{if(!currentRouteDraft)return;data.savedRoutes=data.savedRoutes||[];data.savedRoutes.push({...currentRouteDraft});save();document.getElementById('saveCurrentRoute').textContent='Saved';document.getElementById('saveCurrentRoute').disabled=true};
 showRoutePreview(coords);
 document.getElementById('downloadRoute').onclick=async()=>{
 try{const gpxResponse=await fetch(gpxUrl);if(!gpxResponse.ok)throw Error('GPX download service unavailable');const blob=new Blob([await gpxResponse.text()],{type:'application/gpx+xml'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='fitness-hq-route.gpx';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url)}catch(err){window.open(gpxUrl,'_blank','noopener');status.textContent='Your browser opened the GPX service directly. Save the GPX file from that page.'}
@@ -400,6 +439,7 @@ renderRouteSuggestions();routeAdvice();
 function render(){
 renderMealHQ();
 renderDaily();
+renderSavedRoutes();
 const latest=[...data.metrics].sort((a,b)=>b.date.localeCompare(a.date))[0], goal=Number(data.settings.goalWeight||175);
 document.getElementById('dashWeight').textContent=latest?`${latest.weight} lb`:'—';document.getElementById('dashGoal').textContent=goal;document.getElementById('dashRemaining').textContent=latest?`${Math.max(0,latest.weight-goal).toFixed(1)} lb`:'—';document.getElementById('targetWeight').textContent=goal+' lb';
 let start=Number(data.settings.startWeight||190), current=latest?latest.weight:start;document.getElementById('weightBar').style.width=Math.max(0,Math.min(100,(start-current)/(start-goal||1)*100))+'%';
