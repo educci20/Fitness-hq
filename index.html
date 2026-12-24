@@ -260,24 +260,28 @@ document.getElementById('importFile').onchange=async e=>{let file=e.target.files
 document.getElementById('resetBtn').onclick=()=>{if(confirm('Permanently erase all FITNESS HQ data from this browser? Export a backup first if needed.')){data=structuredClone(defaults);save();fillSettings()}};
 fillSettings();render();
 
-// Pull down at the top of the page to refresh (mobile).
-let pullStartY=0,pullStartedAtTop=false,pullDistance=0;
+// Deliberate pull-down refresh: require a deeper pull and a brief hold.
+const PULL_REFRESH_DISTANCE=180, PULL_REFRESH_HOLD_MS=550;
+let pullStartY=0,pullStartedAtTop=false,pullDistance=0,pullThresholdAt=0;
 document.addEventListener('touchstart',e=>{
   if(e.touches.length!==1)return;
   pullStartY=e.touches[0].clientY;
-  pullStartedAtTop=window.scrollY<=0&&!document.getElementById('recipeDetail')?.classList.contains('recipe-open');
-  pullDistance=0;
+  pullStartedAtTop=window.scrollY<=0&&!document.getElementById('recipeDetail')?.classList.contains('recipe-open')&&!document.getElementById('workoutDetail')?.classList.contains('workout-open');
+  pullDistance=0;pullThresholdAt=0;
 },{passive:true});
 document.addEventListener('touchmove',e=>{
   if(!pullStartedAtTop||e.touches.length!==1)return;
   pullDistance=e.touches[0].clientY-pullStartY;
+  if(pullDistance>=PULL_REFRESH_DISTANCE&&!pullThresholdAt)pullThresholdAt=Date.now();
+  if(pullDistance<PULL_REFRESH_DISTANCE)pullThresholdAt=0;
 },{passive:true});
 document.addEventListener('touchend',()=>{
-  if(pullStartedAtTop&&pullDistance>110&&window.scrollY<=0){
+  const heldLongEnough=pullThresholdAt>0&&Date.now()-pullThresholdAt>=PULL_REFRESH_HOLD_MS;
+  if(pullStartedAtTop&&pullDistance>=PULL_REFRESH_DISTANCE&&heldLongEnough&&window.scrollY<=0){
     pullStartedAtTop=false;
     location.reload();
   }
-  pullStartY=0;pullDistance=0;pullStartedAtTop=false;
+  pullStartY=0;pullDistance=0;pullStartedAtTop=false;pullThresholdAt=0;
 },{passive:true});
 
 // Installable update manager: checks GitHub Pages for new releases and reloads safely.
