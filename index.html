@@ -143,29 +143,13 @@ const workouts=[
 ['Rest day · let adaptations happen.',[['Morning','Rest','No scheduled workout. Optional easy movement only if knee-comfortable.'],['Afternoon','Review','Review this week and plan next week.'],['Evening','Prepare','Set up food and schedule for Monday.']]]
 ];
 const workoutGlossary={
-'RPE':'Rate of perceived exertion: a 1–10 scale describing how hard an effort feels. RPE 3–4 is easy and controlled; you should be able to speak in full sentences.',
-'arm bike':'An upper-body ergometer: a machine with hand pedals that you turn while seated. Keep the effort easy and pain-free.',
-'chest-supported row':'A rowing exercise performed with your chest supported on a pad. Pull the handles toward your ribs without rocking.',
-'machine chest press':'A seated resistance-machine press. Set handles around mid-chest height, keep your back supported, and press smoothly.',
-'lat pulldown':'A cable exercise pulling a bar or handles from overhead toward the upper chest. Do not swing or pull behind your neck.',
-'seated lateral raise':'A shoulder exercise raising your arms out to the sides while seated, with a slight bend in the elbows.',
-'triceps pressdown':'A cable exercise that trains the triceps by straightening the elbows to push a handle downward.',
-'seated curl':'A seated biceps curl. Keep upper arms still and bend the elbows without swinging.',
-'seated cable row':'A seated cable exercise. Pull the handle toward your lower ribs and return slowly without rocking.',
-'incline machine chest press':'A chest-press machine with an upward-angled pressing path, emphasizing the upper chest.',
-'neutral-grip pulldown':'A pulldown using parallel handles so your palms face each other.',
-'seated rear-delt fly':'A shoulder exercise that moves the arms outward/back to train the rear deltoids.',
-'cable curl':'A biceps curl using a low cable. Keep elbows near your sides and avoid swinging.',
-'pressdown':'A triceps cable movement: extend your elbows to push the handle down while keeping upper arms still.',
-'leg drive':'Using your legs or pushing through your feet to help move a weight. These upper-body sessions avoid this.',
-'cadence':'Pedaling rate, usually measured in revolutions per minute (rpm). No target is prescribed; choose a comfortable rhythm.',
-'aerobic':'A type of effort that relies primarily on oxygen to support sustained activity. Here it means controlled endurance riding.',
-'mobility':'Gentle, controlled movement through a comfortable range of motion; not a forceful stretch.',
-'symptom-free':'No knee pain, swelling, instability, or change in walking or pedaling mechanics during or after activity.',
-'intervals':'A workout structure that alternates planned harder efforts with easier recovery periods.',
-'PT-approved':'Specifically cleared by your physical therapist or orthopedic clinician for your current knee status.',
-'triceps pressdown + seated curl':'A paired upper-body movement: complete the prescribed triceps pressdowns, then seated biceps curls. The listed reps apply to each movement.'
-};
+'RPE':'Rate of perceived exertion. A 1–10 scale for how hard an effort feels. RPE 3–4 means easy to moderate: breathing is controlled and you can speak in full sentences.',
+'RPM':'Revolutions per minute. For cycling, this describes cadence: how many times the pedals complete a full rotation each minute.',
+'PT':'Physical therapist or physical therapy. “PT-approved” means your own clinician has specifically cleared that activity for your current knee status.',
+'ergometer':'A stationary exercise machine that measures work or effort. An arm ergometer is the hand-pedal machine used for the warm-up.',
+'aerobic':'Endurance activity your body can sustain using oxygen to support the effort. In this plan, it means controlled, conversational riding.',
+'deltoid':'The shoulder muscle. The rear deltoid is the part at the back of the shoulder, trained by a rear-delt fly.'
+}
 const workoutMovementNotes={
 'Chest-supported row':'Set the seat/pad so your chest is supported. Pull elbows back toward your ribs, pause briefly, then lower slowly. Keep your chest on the pad; do not jerk.',
 'Machine chest press':'Adjust the seat so handles line up around mid-chest. Keep shoulders supported. Press smoothly and return slowly. Keep feet relaxed; no leg drive.',
@@ -189,7 +173,7 @@ const workoutMovementNotes={
 'Rest':'No scheduled workout today. Rest is part of the plan, not a missed session.',
 'Review':'Review completed sessions, symptoms, and recovery. Do not increase training just to make up missed work.'
 };
-function glossaryLink(term){let key=Object.keys(workoutGlossary).find(x=>x.toLowerCase()===String(term).toLowerCase())||String(term).toLowerCase();return '<button type="button" class="term-link" data-glossary="'+esc(key)+'">'+esc(term)+'</button>'}
+function glossaryLink(term){let key=Object.keys(workoutGlossary).find(x=>x.toLowerCase()===String(term).toLowerCase());return key?'<button type="button" class="term-link" data-glossary="'+esc(key)+'">'+esc(term)+'</button>':esc(term)}
 function linkWorkoutTerms(value){let out=esc(value);Object.keys(workoutGlossary).sort((a,b)=>b.length-a.length).forEach(term=>{let safe=term.replace(/[.*+?^$()|[\]\\]/g,ch=>'\\'+ch),re=new RegExp('(^|[^A-Za-z])('+safe+')(?=$|[^A-Za-z])','gi');out=out.replace(re,(m,prefix)=>prefix+glossaryLink(term))});return out}
 function showGlossary(term){let box=document.getElementById('workoutGlossary');if(!box)return;let definition=workoutGlossary[term];if(!definition)return;box.innerHTML='<div class="row"><strong>'+esc(term)+'</strong><button type="button" id="closeGlossary">Close</button></div><p>'+esc(definition)+'</p>';box.style.display='block';document.getElementById('closeGlossary').onclick=()=>{box.style.display='none';box.innerHTML=''}}
 function closeWorkout(){let panel=document.getElementById('workoutDetail');panel.classList.remove('workout-open');panel.style.display='none';document.body.style.overflow=''}
