@@ -223,6 +223,26 @@ document.getElementById('importFile').onchange=async e=>{let file=e.target.files
 document.getElementById('resetBtn').onclick=()=>{if(confirm('Permanently erase all FITNESS HQ data from this browser? Export a backup first if needed.')){data=structuredClone(defaults);save();fillSettings()}};
 fillSettings();render();
 
+// Pull down at the top of the page to refresh (mobile).
+let pullStartY=0,pullStartedAtTop=false,pullDistance=0;
+document.addEventListener('touchstart',e=>{
+  if(e.touches.length!==1)return;
+  pullStartY=e.touches[0].clientY;
+  pullStartedAtTop=window.scrollY<=0&&!document.getElementById('recipeDetail')?.classList.contains('recipe-open');
+  pullDistance=0;
+},{passive:true});
+document.addEventListener('touchmove',e=>{
+  if(!pullStartedAtTop||e.touches.length!==1)return;
+  pullDistance=e.touches[0].clientY-pullStartY;
+},{passive:true});
+document.addEventListener('touchend',()=>{
+  if(pullStartedAtTop&&pullDistance>110&&window.scrollY<=0){
+    pullStartedAtTop=false;
+    location.reload();
+  }
+  pullStartY=0;pullDistance=0;pullStartedAtTop=false;
+},{passive:true});
+
 // Installable update manager: checks GitHub Pages for new releases and reloads safely.
 if('serviceWorker' in navigator && location.protocol==='https:'){
   let reloading=false;
