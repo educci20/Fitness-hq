@@ -94,7 +94,7 @@ footer{color:var(--muted);font-size:11px;text-align:center;margin-top:28px}
 <script>
 const KEY='fitnessHQ_v1';
 const defaults={settings:{startWeight:190,goalWeight:175,goalYear:2027},schedule:[
-['Monday','Upper body'],['Tuesday','Cycling intervals'],['Wednesday','Recovery / PT-approved'],['Thursday','Endurance ride'],['Friday','Upper body'],['Saturday','Long ride'],['Sunday','Rest / optional mobility']],workouts:[],rides:[],metrics:[],meals:[]};
+['Monday','Upper body'],['Tuesday','Cycling intervals'],['Wednesday','Recovery / PT-approved'],['Thursday','Endurance ride'],['Friday','Upper body'],['Saturday','Long ride'],['Sunday','Rest / optional mobility']],workouts:[],rides:[],metrics:[],meals:[],dailyChecks:{}};
 let data=load();
 function load(){try{let x=JSON.parse(localStorage.getItem(KEY)||'{}');return {...structuredClone(defaults),...x,dailyChecks:x.dailyChecks||{}}}catch(e){return {...structuredClone(defaults),dailyChecks:{}}}}
 function save(){localStorage.setItem(KEY,JSON.stringify(data));render()}
