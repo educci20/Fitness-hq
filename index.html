@@ -173,7 +173,9 @@ const workoutGlossary={
 'conversation pace':'An effort easy enough that you can speak in complete sentences without gasping.',
 'intervals':'Planned harder efforts alternating with easier recovery. Tuesday’s current session is not hard intervals; it is an easy spin.',
 'long ride':'The week’s longest endurance ride. It should remain easy and be shortened or skipped if symptoms or recovery warrant it.',
-'PT-approved':'Specifically cleared by your physical therapist or orthopedic clinician for your current knee status.'
+'PT-approved':'Specifically cleared by your physical therapist or orthopedic clinician for your current knee status.',
+'triceps pressdown + seated curl':'A paired upper-body movement: complete the prescribed triceps cable pressdowns, then seated biceps curls. The listed reps apply to each movement.',
+'triceps pressdown + seated curl':'A paired upper-body movement: complete the prescribed triceps cable pressdowns, then seated biceps curls. The listed reps apply to each movement.'
 };
 const workoutMovementNotes={
 'Chest-supported row':'Set the seat/pad so your chest is supported. Pull elbows back toward your ribs, pause briefly, then lower slowly. Keep your chest on the pad; do not jerk.',
@@ -198,7 +200,7 @@ const workoutMovementNotes={
 'Rest':'No scheduled workout today. Rest is part of the plan, not a missed session.',
 'Review':'Review completed sessions, symptoms, and recovery. Do not increase training just to make up missed work.'
 };
-function glossaryLink(term){return '<button type="button" class="term-link" data-glossary="'+esc(term)+'">'+esc(term)+'</button>'}
+function glossaryLink(term){let key=Object.keys(workoutGlossary).find(x=>x.toLowerCase()===String(term).toLowerCase())||String(term).toLowerCase();return '<button type="button" class="term-link" data-glossary="'+esc(key)+'">'+esc(term)+'</button>'}
 function linkWorkoutTerms(value){let out=esc(value);Object.keys(workoutGlossary).sort((a,b)=>b.length-a.length).forEach(term=>{let safe=term.replace(/[.*+?^$()|[\]\\]/g,'\\function renderDaily(){'),re=new RegExp('(^|[^A-Za-z])('+safe+')(?=$|[^A-Za-z])','gi');out=out.replace(re,(m,prefix)=>prefix+glossaryLink(term))});return out}
 function showGlossary(term){let box=document.getElementById('workoutGlossary');if(!box)return;let definition=workoutGlossary[term];if(!definition)return;box.innerHTML='<div class="row"><strong>'+esc(term)+'</strong><button type="button" id="closeGlossary">Close</button></div><p>'+esc(definition)+'</p>';box.style.display='block';document.getElementById('closeGlossary').onclick=()=>{box.style.display='none';box.innerHTML=''}}
 function closeWorkout(){let panel=document.getElementById('workoutDetail');panel.classList.remove('workout-open');panel.style.display='none';document.body.style.overflow=''}
