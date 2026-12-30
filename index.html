@@ -206,7 +206,7 @@ main{max-width:1104px;padding:34px 22px 105px}h1{font-size:clamp(30px,4vw,39px);
 button,.btn{min-height:44px;padding:10px 14px;border:1px solid #374761;background:var(--panel2);border-radius:10px;font-weight:600;transition:none;box-shadow:none}button:hover,.btn:hover{box-shadow:none;border-color:var(--blue)}button:active{transform:none}button.primary{background:var(--blue2);border-color:var(--blue2);box-shadow:none}button.active{background:#244875;color:white;border-color:#457bbd}button:focus-visible,.btn:focus-visible,summary:focus-visible{outline:2px solid var(--blue);outline-offset:3px}input,select,textarea{background:#101825;min-height:44px;font-size:16px}input[type=checkbox]{min-height:0}
 .bar i,.meal-profile-progress i,.coach-progressbar i{background:var(--blue);box-shadow:none}.tag{background:#23334a;border:0;color:#c2d7f5}.meal-meta,.daily-time,.daily-date{color:var(--muted);font-size:12px;letter-spacing:0;text-transform:none}.small{font-size:13px}.meal-card{padding:17px;gap:9px}.meal-card h3{font-size:17px;line-height:1.3}.meal-feedback{gap:6px}.meal-feedback button{font-size:13px;min-height:44px}
 .today-intro{margin-bottom:34px}.today-intro .muted{font-size:13px;margin-bottom:5px}.today-intro h1{margin:0}.essentials-grid{grid-template-columns:1fr 1fr;align-items:start;gap:22px;margin:0}.essentials-block{min-width:0}.essentials-block>h2{margin-bottom:13px}.today-workout h3{font-size:23px;line-height:1.25;letter-spacing:-.02em;margin:0 0 8px}.today-workout p{margin:0}.full-button{display:block;width:100%;margin-top:22px;text-align:center}.text-button{background:transparent;border:0;color:var(--blue);padding:9px 4px;white-space:normal;box-shadow:none;font-size:13px}.quiet-details{border-top:1px solid var(--line);margin-top:20px;padding-top:5px}.quiet-details>summary{min-height:44px;padding:12px 0;color:var(--text);font-weight:600;cursor:pointer}.week-overview{margin-top:34px}.week-overview>.row h2{margin:0}.week-overview>.row{margin-bottom:8px}.week-metrics{display:grid;grid-template-columns:1fr 1fr;gap:20px}.week-metrics>div+div{border-left:1px solid var(--line);padding-left:20px}.week-metrics .metric{font-size:27px}.week-days{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:22px;max-width:440px}.week-day{text-align:center;font-size:12px;color:var(--muted)}.week-day span{display:grid;place-items:center;width:29px;height:29px;margin:0 auto 7px;background:#263246;border-radius:50%}.week-day span.logged{background:#2b5caa;color:#fff}.week-day span.current{outline:1px solid var(--blue);outline-offset:2px}.daily-item{padding:13px 0}.daily-copy{min-width:0}.daily-item input{flex-shrink:0}.daily-item.done .daily-copy{opacity:.8}.meal-row{flex-wrap:wrap}.meal-row>div:first-child{min-width:0;flex:1 1 170px}.meal-row button{white-space:normal}.coach-fab{z-index:50;background:#244575;border:1px solid #47699a;box-shadow:0 4px 18px #0004;bottom:calc(18px + env(safe-area-inset-bottom));right:18px}.coach-panel{z-index:900;background:var(--panel);box-shadow:0 12px 40px #0008;bottom:calc(82px + env(safe-area-inset-bottom));border-color:var(--line)}.coach-panel-head,.coach-panel-message.coach-bot{background:var(--panel2)}.coach-panel-message.coach-user{background:#254d84}.coach-panel-quick button{font-size:13px}.coach-panel-head button,.coach-panel-form button{min-width:44px}
-#mealTabs{margin-top:24px;flex-wrap:wrap}#mealLibraryPanel{margin-top:20px}#mealRecommendationsCard{margin-top:0}#recipeDetail.recipe-open,#workoutDetail.workout-open,#activeSession.session-open,#weeklyCalendar.calendar-open{z-index:1500}
+#mealTabs{margin-top:24px;flex-wrap:wrap}#mealLibraryPanel{margin-top:20px}#mealRecommendationsCard{margin-top:0}#recipeDetail.recipe-open,#workoutDetail.workout-open,#activeSession.session-open,#weeklyCalendar.calendar-open{z-index:1500}#weeklyCalendar.calendar-open[inert]{visibility:hidden}
 #recipeDetail.recipe-open>.row,#workoutDetail.workout-open>.row,#activeSession.session-open>.row{gap:16px}.workout-step,.workout-glossary{background:var(--panel);box-shadow:none;border-color:var(--line)}.meal-taste-sheet{background:var(--panel);border-color:var(--line);box-shadow:none}
 @media(max-width:760px){header{padding:20px 20px 12px}nav#nav{padding:0 12px;gap:2px}nav#nav button{padding:12px 9px;font-size:13px}main{padding:28px 18px 105px}.essentials-grid{grid-template-columns:1fr;gap:33px}.card{padding:19px}.section{margin-top:28px}.grid{gap:12px}.two,.three{gap:16px}.section .row{flex-wrap:wrap}.section .row>div{min-width:0}.meal-row>div:first-child{flex-basis:100%}.meal-row button{flex:0 1 auto}.coach-panel{right:10px;max-width:calc(100vw - 20px)}.coach-fab{right:14px}.recipe-ingredients{grid-template-columns:1fr}.coach-chat{overflow-wrap:anywhere}}
 @media(max-width:360px){main{padding-left:14px;padding-right:14px}.card{padding:16px}.week-metrics{gap:12px}.week-metrics>div+div{padding-left:12px}.week-day span{width:25px;height:25px}.metric{font-size:25px}}
@@ -654,7 +654,27 @@ const workoutMovementNotes={
 function glossaryLink(term){let key=Object.keys(workoutGlossary).find(x=>x.toLowerCase()===String(term).toLowerCase());return key?'<button type="button" class="term-link" data-glossary="'+esc(key)+'">'+esc(term)+'</button>':esc(term)}
 function linkWorkoutTerms(value){let out=esc(value);Object.keys(workoutGlossary).sort((a,b)=>b.length-a.length).forEach(term=>{let safe=term.replace(/[.*+?^$()|[\]\\]/g,ch=>'\\'+ch),re=new RegExp('(^|[^A-Za-z])('+safe+')(?=$|[^A-Za-z])','gi');out=out.replace(re,(m,prefix)=>prefix+glossaryLink(term))});return out}
 function showGlossary(term){let box=document.getElementById('workoutGlossary');if(!box)return;let definition=workoutGlossary[term];if(!definition)return;box.innerHTML='<div class="row"><strong>'+esc(term)+'</strong><button type="button" id="closeGlossary">Close</button></div><p>'+esc(definition)+'</p>';box.style.display='block';document.getElementById('closeGlossary').onclick=()=>{box.style.display='none';box.innerHTML=''}}
-function closeWorkout(){let panel=document.getElementById('workoutDetail');panel.classList.remove('workout-open');panel.style.display='none';document.body.style.overflow=''}
+let calendarWorkoutTrigger=null;
+function closeWorkout(){
+ const panel=document.getElementById('workoutDetail'),calendar=document.getElementById('weeklyCalendar');
+ panel.classList.remove('workout-open');panel.style.display='none';
+ if(calendar.classList.contains('calendar-open')){
+  calendar.inert=false;
+  document.body.style.overflow='hidden';
+  if(calendarWorkoutTrigger?.isConnected)calendarWorkoutTrigger.focus({preventScroll:true});
+ }else{document.body.style.overflow=''}
+ calendarWorkoutTrigger=null;
+}
+function openCalendarWorkout(dayIndex,trigger,why=false){
+ if(!workouts[dayIndex])return;
+ const calendar=document.getElementById('weeklyCalendar');
+ calendarWorkoutTrigger=trigger;
+ // Keep the calendar and its horizontal and vertical scroll positions mounted.
+ showWorkout(dayIndex);
+ if(why)showWorkoutWhy(dayIndex);
+ document.getElementById('closeWorkout').focus({preventScroll:true});
+ calendar.inert=true;
+}
 const trainingRoutePlans={
 1:{name:'Easy road loop',distance:5,min:4,max:6,climb:'100–200 ft',surface:'Road',profile:'road',bike:'Road bike',effort:'RPE 3–4/10',description:'A familiar, low-traffic pavement loop. Keep the route predictable and avoid hard efforts.'},
 3:{name:'Gravel skills loop',distance:6,min:5,max:7,climb:'150–300 ft',surface:'Gravel',profile:'gravel',bike:'Gravel bike',effort:'RPE 3–4/10',description:'Favor smooth, maintained gravel and quiet connecting roads. Avoid technical descents, loose surfaces, and steep climbs.'},
@@ -781,8 +801,8 @@ function renderWeeklySchedule(){
  host.querySelector('#closeWeeklyCalendar').onclick=closeWeeklyCalendar;
  const strip=host.querySelector('#calendarDays');let current=0;
  function go(n){current=Math.max(0,Math.min(6,n));const card=strip.querySelector('[data-calendar-index="'+current+'"]');card.scrollIntoView({behavior:'smooth',block:'nearest',inline:'center'});host.querySelector('#calendarDayCount').textContent='Day '+(current+1)+' of 7';host.querySelectorAll('.calendar-dot').forEach((d,i)=>d.classList.toggle('active',i===current))}
- host.querySelectorAll('[data-calendar-details]').forEach(b=>b.onclick=()=>{const i=Number(b.dataset.calendarDetails);closeWeeklyCalendar();showWorkout(i)});
- host.querySelectorAll('[data-calendar-why]').forEach(b=>b.onclick=()=>{const i=Number(b.dataset.calendarWhy);closeWeeklyCalendar();showWorkout(i);showWorkoutWhy(i)});
+ host.querySelectorAll('[data-calendar-details]').forEach(b=>b.onclick=()=>openCalendarWorkout(Number(b.dataset.calendarDetails),b));
+ host.querySelectorAll('[data-calendar-why]').forEach(b=>b.onclick=()=>openCalendarWorkout(Number(b.dataset.calendarWhy),b,true));
  host.querySelectorAll('[data-day]').forEach(s=>s.onchange=()=>{data.schedule[Number(s.dataset.day)][1]=s.value;save();const i=Number(s.dataset.day);host.querySelector('[data-calendar-index="'+i+'"] .calendar-type').textContent=s.value});
  ['calendarPrev','calendarPrevBottom'].forEach(id=>host.querySelector('#'+id).onclick=()=>go(current-1));
  ['calendarNext','calendarNextBottom'].forEach(id=>host.querySelector('#'+id).onclick=()=>go(current+1));
@@ -790,7 +810,7 @@ function renderWeeklySchedule(){
  strip.addEventListener('scroll',()=>{let cards=[...strip.querySelectorAll('.calendar-day')],mid=strip.scrollLeft+strip.clientWidth/2,best=0,dist=Infinity;cards.forEach((el,i)=>{let d=Math.abs(el.offsetLeft+el.offsetWidth/2-mid);if(d<dist){dist=d;best=i}});current=best;host.querySelector('#calendarDayCount').textContent='Day '+(best+1)+' of 7';host.querySelectorAll('.calendar-dot').forEach((d,i)=>d.classList.toggle('active',i===best))},{passive:true});
 }
 function openWeeklyCalendar(){const host=document.getElementById('weeklyCalendar');renderWeeklySchedule();host.classList.add('calendar-open');document.body.style.overflow='hidden';host.scrollTop=0}
-function closeWeeklyCalendar(){const host=document.getElementById('weeklyCalendar');host.classList.remove('calendar-open');document.body.style.overflow=''}
+function closeWeeklyCalendar(){const host=document.getElementById('weeklyCalendar');host.classList.remove('calendar-open');host.inert=false;calendarWorkoutTrigger=null;document.body.style.overflow=''}
 function showWorkoutWhy(dayIndex){
  const panel=document.getElementById('workoutWhyPanel'),why=workoutWhy[dayIndex];if(!panel||!why)return;
  panel.innerHTML='<h3>Why I prescribed this workout</h3><h4>'+esc(why.title)+'</h4>'+[['Training purpose',why.purpose],['Physiology: what this develops',why.physiology],['Why this dose',why.dose],['Why it fits this week',why.timing],['What success looks like',why.success],['What to avoid',why.watch]].map(([h,p])=>'<div class="workout-step"><strong>'+esc(h)+'</strong><p class="small">'+esc(p)+'</p></div>').join('');
