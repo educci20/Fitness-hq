@@ -300,8 +300,8 @@ function renderWeeklySchedule(){
  host.querySelector('#closeWeeklyCalendar').onclick=closeWeeklyCalendar;
  const strip=host.querySelector('#calendarDays');let current=0;
  function go(n){current=Math.max(0,Math.min(6,n));const card=strip.querySelector('[data-calendar-index="'+current+'"]');card.scrollIntoView({behavior:'smooth',block:'nearest',inline:'center'});host.querySelector('#calendarDayCount').textContent='Day '+(current+1)+' of 7';host.querySelectorAll('.calendar-dot').forEach((d,i)=>d.classList.toggle('active',i===current))}
- host.querySelectorAll('[data-calendar-details]').forEach(b=>b.onclick=()=>showWorkout(Number(b.dataset.calendarDetails)));
- host.querySelectorAll('[data-calendar-why]').forEach(b=>b.onclick=()=>{const i=Number(b.dataset.calendarWhy);showWorkout(i);showWorkoutWhy(i)});
+ host.querySelectorAll('[data-calendar-details]').forEach(b=>b.onclick=()=>{const i=Number(b.dataset.calendarDetails);closeWeeklyCalendar();showWorkout(i)});
+ host.querySelectorAll('[data-calendar-why]').forEach(b=>b.onclick=()=>{const i=Number(b.dataset.calendarWhy);closeWeeklyCalendar();showWorkout(i);showWorkoutWhy(i)});
  host.querySelectorAll('[data-day]').forEach(s=>s.onchange=()=>{data.schedule[Number(s.dataset.day)][1]=s.value;save();const i=Number(s.dataset.day);host.querySelector('[data-calendar-index="'+i+'"] .calendar-type').textContent=s.value});
  ['calendarPrev','calendarPrevBottom'].forEach(id=>host.querySelector('#'+id).onclick=()=>go(current-1));
  ['calendarNext','calendarNextBottom'].forEach(id=>host.querySelector('#'+id).onclick=()=>go(current+1));
