@@ -149,7 +149,27 @@ footer{padding-bottom:10px}
  nav{position:sticky;top:64px;z-index:4;justify-content:center}
 }
 </style>
-</head>
+<style id="meal-taste-builder-style">
+/* Guided food-preference builder */
+.meal-profile-card{background:linear-gradient(140deg,#142945,#101a2a);border-color:#31547a}
+.meal-profile-progress{height:6px;background:#273b55;border-radius:99px;overflow:hidden;margin:12px 0}
+.meal-profile-progress i{display:block;height:100%;background:linear-gradient(90deg,#1679e8,#65bdff);border-radius:99px;transition:width .2s}
+.meal-taste-wizard{position:fixed;inset:0;z-index:1700;background:#050912ed;backdrop-filter:blur(12px);padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom));overflow:auto}
+.meal-taste-sheet{width:min(760px,100%);min-height:min(700px,100%);margin:0 auto;background:linear-gradient(155deg,#172943,#0d1727);border:1px solid #3b587b;border-radius:22px;padding:clamp(16px,3vw,26px);display:flex;flex-direction:column;box-shadow:0 22px 70px #000b}
+.meal-taste-sheet h2{font-size:clamp(23px,4vw,31px);margin:20px 0 8px;letter-spacing:-.03em}
+.meal-taste-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:18px 0}
+.meal-taste-option{min-height:58px;text-align:left;padding:12px 14px;border-radius:14px;background:#101c2e;border:1px solid #304660;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.meal-taste-option.selected{border-color:#55adff;background:#12365a;box-shadow:inset 0 0 0 1px #55adff44}
+.meal-taste-option .meal-option-check{color:#78c2ff;font-weight:900}
+.meal-taste-footer{display:flex;justify-content:space-between;gap:10px;margin-top:auto;padding-top:18px}
+.meal-taste-footer button{min-width:110px}
+.meal-taste-input{margin:12px 0}
+.meal-feedback{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px}
+.meal-feedback button{font-size:12px;padding:7px 10px}
+.meal-feedback button.selected{border-color:#55adff;background:#12365a}
+.meal-card .meal-match{font-size:11px;color:#80c5ff;margin-top:-2px}
+@media(max-width:760px){.meal-taste-options{grid-template-columns:1fr}.meal-taste-sheet{min-height:calc(100dvh - 24px);border-radius:18px}.meal-taste-option{min-height:52px}}
+</style>\n</head>
 <body>
 <header><div><div class="brand">FITNESS <span>HQ</span></div><div class="sub">BUILD CAPACITY. TRACK PROGRESS.</div></div><div class="small" id="today"></div></header>
 <nav id="nav">
@@ -221,6 +241,19 @@ footer{padding-bottom:10px}
 
 <section class="page" id="nutrition">
 <div class="sub">PLAN ONCE · EAT ALL WEEK</div><h1>Meal Prep HQ</h1><p class="muted">Pick a few recipes, cook in batches, and let your prepared inventory make the daily decision for you.</p>
+<div class="card section meal-profile-card">
+ <div class="row" style="align-items:flex-start"><div><div class="meal-meta">YOUR TASTE PROFILE</div><h2 style="margin:4px 0">Make the meals fit you</h2><p class="small" id="mealProfileSummary">Tell us what you enjoy. Your answers stay on this device and help sort recipe recommendations.</p></div><span class="tag" id="mealProfileStatus">Not set up</span></div>
+ <div class="meal-profile-progress"><i id="mealProfileProgress" style="width:0%"></i></div>
+ <div class="actions"><button type="button" class="primary" id="openMealTaste">Build my food profile</button><button type="button" id="editMealTaste">Edit preferences</button></div>
+</div>
+<div id="mealTasteWizard" class="meal-taste-wizard" style="display:none" aria-hidden="true">
+ <div class="meal-taste-sheet">
+  <div class="row"><div><div class="meal-meta">PERSONAL FOOD PROFILE</div><div class="small" id="mealTasteStepLabel">STEP 1 OF 7</div></div><button type="button" id="closeMealTaste">Save & close</button></div>
+  <div class="meal-profile-progress"><i id="mealTasteProgress" style="width:14%"></i></div>
+  <div id="mealTasteContent"></div>
+  <div class="meal-taste-footer"><button type="button" id="mealTasteBack">Back</button><button type="button" class="primary" id="mealTasteNext">Continue</button></div>
+ </div>
+</div>
 <div class="actions" id="mealTabs"><button class="active" data-meal-tab="library">Recipe library</button><button data-meal-tab="week">My weekly prep</button><button data-meal-tab="shopping">Shopping list</button><button data-meal-tab="inventory">Ready to eat</button><button data-meal-tab="log">Food log</button></div>
 <div id="mealLibraryPanel" class="section">
 <div class="row" style="flex-wrap:wrap"><div><h2>Meal prep library</h2><div class="small">Tap any recipe to see ingredients, batch quantities, steps, and estimated nutrition.</div></div><select id="mealCategory" style="max-width:170px"><option value="All">All meals</option><option>Breakfast</option><option>Lunch</option><option>Dinner</option><option>Snack</option></select></div>
@@ -585,15 +618,83 @@ const mealLibrary=[
 {id:'turkey-wrap',name:'Turkey & Hummus-Free Wrap Kits',category:'Lunch',servings:4,prep:'15 min',protein:35,calories:410,ingredients:[['Lean sliced turkey','20 oz'],['Whole-wheat tortillas','4'],['Reduced-fat cheese','4 slices'],['Lettuce','2 cups'],['Tomato','2'],['Mustard','to taste']],steps:['Portion turkey and cheese into four containers.','Wash and dry lettuce; slice tomatoes.','Store wraps and fillings separately; assemble just before eating.'],storage:'Keep components refrigerated; assemble within 3–4 days.',tip:'Prep components, not assembled wraps, to avoid sogginess.'},
 {id:'protein-bites',name:'No-Bake Cocoa Oat Protein Bites',category:'Snack',servings:12,prep:'15 min',protein:5,calories:105,ingredients:[['Rolled oats','1½ cups'],['Vanilla whey protein','1 scoop'],['Unsweetened applesauce','½ cup'],['Cocoa powder','2 tbsp'],['Maple syrup','1 tbsp'],['Skim milk','1–3 tbsp as needed']],steps:['Mix oats, protein powder, cocoa, applesauce, and maple syrup.','Add milk a little at a time until mixture holds together.','Roll into 12 balls and chill for 30 minutes.'],storage:'Refrigerate up to 5 days.',tip:'No nuts or nut butter; check protein powder labels for cross-contact warnings.'}
 ];
+
+const mealTasteSteps=[
+ {key:'style',title:'What kind of eating style sounds right?',hint:'Choose any that fit. There are no right answers.',options:['High-protein meals','Balanced everyday meals','Comfort food made lighter','Simple, no-fuss meals','Fresh and vegetable-forward','Lower-cost meals','A mix of everything']},
+ {key:'proteins',title:'Which proteins do you actually enjoy?',hint:'Pick the ones you would happily eat regularly.',options:['Chicken','Turkey','Lean beef','Pork','Eggs','Fish','Shrimp','Greek yogurt','Cottage cheese','Beans']},
+ {key:'carbs',title:'Let’s talk sides and carbs.',hint:'This is where we get specific. Choose favorites, not what you think you should eat.',options:['Potatoes','Rice','Pasta','Bread / rolls','Tortillas / wraps','Oats','Corn','Sweet potatoes','Fruit','I like variety']},
+ {key:'vegetables',title:'Which vegetables would you choose?',hint:'You can leave this broad and refine it later.',options:['Broccoli','Green beans','Bell peppers','Spinach','Lettuce / salad','Carrots','Asparagus','Onions','Tomatoes','Corn','Mushrooms','Not big on vegetables']},
+ {key:'flavors',title:'What flavors do you gravitate toward?',hint:'Select cuisines, seasonings, and flavor styles you like.',options:['Mexican / Tex-Mex','Italian','American comfort food','Mediterranean','Asian-inspired','BBQ / smoky','Garlic and herbs','Spicy / heat','Mild / simple seasoning','Sweet and savory']},
+ {key:'routine',title:'How should meals fit into your week?',hint:'This helps make the plan realistic, not just nutritious.',options:['Batch cook once or twice a week','Mostly freezer-friendly meals','15–20 minute meals','I don’t mind 30–45 minutes','Minimal cleanup / one-pan meals','Grab-and-go lunches','Large, filling portions','I prefer cooking fresh']},
+ {key:'details',title:'A few details that make recommendations better',hint:'Tell us what you love, what you avoid, and what your kitchen routine looks like.',details:true}
+];
+function mealTasteEnsure(){
+ if(!data.mealProfile||typeof data.mealProfile!=='object')data.mealProfile={};
+ const p=data.mealProfile;
+ ['style','proteins','carbs','vegetables','flavors','routine'].forEach(k=>{if(!Array.isArray(p[k]))p[k]=[]});
+ if(!Array.isArray(p.avoid))p.avoid=['Peanuts','Tree nuts','Chickpeas','Lentils'];
+ if(!Array.isArray(p.love))p.love=['Potatoes'];
+ if(typeof p.notes!=='string')p.notes='Avoid greasy/oily meals; prefer lean proteins.';
+ if(!p.feedback||typeof p.feedback!=='object')p.feedback={};
+}
+let mealTasteStep=0;
+function mealTasteOpen(){mealTasteEnsure();mealTasteStep=0;mealTasteRender();const w=document.getElementById('mealTasteWizard');w.style.display='block';w.setAttribute('aria-hidden','false');document.body.style.overflow='hidden'}
+function mealTasteClose(){const w=document.getElementById('mealTasteWizard');w.style.display='none';w.setAttribute('aria-hidden','true');document.body.style.overflow='';mealTasteSave();renderMealTasteSummary()}
+function mealTasteSave(){mealTasteEnsure();localStorage.setItem(KEY,JSON.stringify(data))}
+function mealTasteRender(){
+ mealTasteEnsure();const step=mealTasteSteps[mealTasteStep],p=data.mealProfile;
+ document.getElementById('mealTasteStepLabel').textContent='STEP '+(mealTasteStep+1)+' OF '+mealTasteSteps.length;
+ document.getElementById('mealTasteProgress').style.width=((mealTasteStep+1)/mealTasteSteps.length*100)+'%';
+ let html='<h2>'+step.title+'</h2><p class="muted">'+step.hint+'</p>';
+ if(step.details){
+  html+='<div class="meal-taste-input"><label for="mealTasteLove">Foods you love and want included more often</label><textarea id="mealTasteLove" rows="3" placeholder="e.g. potatoes, roasted carrots, chicken thighs, taco bowls">'+esc((p.love||[]).join(', '))+'</textarea></div>';
+  html+='<div class="meal-taste-input"><label for="mealTasteAvoid">Foods you dislike, avoid, or cannot eat</label><textarea id="mealTasteAvoid" rows="3" placeholder="List dislikes, allergies, or ingredients to exclude">'+esc((p.avoid||[]).join(', '))+'</textarea></div>';
+  html+='<div class="meal-taste-input"><label for="mealTasteNotes">Anything else about your food preferences?</label><textarea id="mealTasteNotes" rows="3" placeholder="Cooking time, textures, sauces, portion size, budget, workday meals…">'+esc(p.notes||'')+'</textarea></div>';
+ }else{
+  html+='<div class="meal-taste-options">'+step.options.map(v=>'<button type="button" class="meal-taste-option '+(p[step.key].includes(v)?'selected':'')+'" data-meal-taste-option="'+esc(v)+'"><span>'+esc(v)+'</span><span class="meal-option-check">'+(p[step.key].includes(v)?'✓':'＋')+'</span></button>').join('')+'</div>';
+ }
+ document.getElementById('mealTasteContent').innerHTML=html;
+ document.querySelectorAll('[data-meal-taste-option]').forEach(b=>b.onclick=()=>{const v=b.dataset.mealTasteOption,a=p[step.key];p[step.key]=a.includes(v)?a.filter(x=>x!==v):[...a,v];mealTasteSave();mealTasteRender()});
+ document.getElementById('mealTasteBack').disabled=mealTasteStep===0;
+ document.getElementById('mealTasteNext').textContent=mealTasteStep===mealTasteSteps.length-1?'Save food profile':'Continue';
+}
+function mealTasteAdvance(){
+ const step=mealTasteSteps[mealTasteStep],p=data.mealProfile;
+ if(step.details){
+  const split=id=>document.getElementById(id).value.split(/[,;\n]/).map(x=>x.trim()).filter(Boolean);
+  p.love=split('mealTasteLove');p.avoid=split('mealTasteAvoid');p.notes=document.getElementById('mealTasteNotes').value.trim();
+ }
+ if(mealTasteStep<mealTasteSteps.length-1){mealTasteStep++;mealTasteSave();mealTasteRender()}
+ else{p.completed=true;p.updatedAt=new Date().toISOString();mealTasteClose();renderMealHQ()}
+}
+function renderMealTasteSummary(){
+ mealTasteEnsure();const p=data.mealProfile,done=!!p.completed,count=['style','proteins','carbs','vegetables','flavors','routine'].reduce((n,k)=>n+p[k].length,0);
+ document.getElementById('mealProfileStatus').textContent=done?'Profile saved':'Ready to personalize';
+ document.getElementById('mealProfileProgress').style.width=done?'100%':Math.min(90,count*3)+'%';
+ const picks=[...(p.love||[]),...(p.proteins||[]),...(p.carbs||[])].slice(0,7);
+ document.getElementById('mealProfileSummary').textContent=done?(picks.length?'Your profile includes '+picks.join(', ')+'. Preferences are saved on this device.':'Your preferences are saved. Keep adding favorites as you discover them.'):'Start broad, then tell us your favorite ingredients, flavors, and cooking style. You can edit everything later.';
+}
+function mealPreferenceScore(m){
+ mealTasteEnsure();const p=data.mealProfile,hay=(m.name+' '+m.ingredients.map(x=>x[0]).join(' ')).toLowerCase();
+ let score=0;const fav=[...(p.love||[]),...(p.proteins||[]),...(p.carbs||[]),...(p.vegetables||[]),...(p.flavors||[])];
+ fav.forEach(v=>{const t=v.toLowerCase().replace(/s$/,'');if(t&&hay.includes(t))score+=3});
+ (p.avoid||[]).forEach(v=>{const t=v.toLowerCase().trim();if(t&&hay.includes(t))score-=20});
+ const feedback=p.feedback[m.id];if(feedback==='love')score+=12;if(feedback==='dislike')score-=30;
+ return score;
+}
+function mealSetFeedback(id,value){mealTasteEnsure();data.mealProfile.feedback[id]=value;mealTasteSave();renderMealHQ()}
 function mealById(id){return mealLibrary.find(x=>x.id===id)}
 function activeMealTab(tab){document.querySelectorAll('[data-meal-tab]').forEach(b=>b.classList.toggle('active',b.dataset.mealTab===tab));['library','week','shopping','inventory','log'].forEach(x=>document.getElementById('meal'+({library:'Library',week:'Week',shopping:'Shopping',inventory:'Inventory',log:'Log'}[x])+'Panel').style.display=x===tab?'block':'none');if(tab==='shopping')renderShoppingList()}
 function renderMealHQ(){
-let cat=document.getElementById('mealCategory').value;
-document.getElementById('mealLibrary').innerHTML=mealLibrary.filter(x=>cat==='All'||x.category===cat).map(x=>'<div class="meal-card"><div class="meal-meta">'+esc(x.category)+' · '+x.servings+' servings</div><h3>'+esc(x.name)+'</h3><div class="small">'+x.prep+' · '+x.protein+'g protein/serving · ~'+x.calories+' kcal</div><button data-recipe="'+x.id+'">View recipe</button><button type="button" data-shop-recipe="'+x.id+'">Add ingredients to list</button></div>').join('');
-document.querySelectorAll('[data-recipe]').forEach(b=>b.onclick=()=>showRecipe(b.dataset.recipe));document.querySelectorAll('[data-shop-recipe]').forEach(b=>b.onclick=()=>{const m=mealById(b.dataset.shopRecipe);if(m){addRecipeToShoppingList(m.id,m.servings);activeMealTab('shopping')}});
-document.getElementById('stockRecipe').innerHTML='<option value="">Custom meal</option>'+mealLibrary.map(x=>'<option value="'+x.id+'">'+esc(x.name)+'</option>').join('');
-document.getElementById('foodLogRecipe').innerHTML='<option value="">Choose a prepared recipe (optional)</option>'+mealLibrary.map(x=>'<option value="'+x.id+'">'+esc(x.name)+'</option>').join('');
-renderWeeklyPrep();renderPrepared();renderFoodLog();renderShoppingList();
+ mealTasteEnsure();renderMealTasteSummary();
+ let cat=document.getElementById('mealCategory').value;
+ const list=mealLibrary.filter(x=>cat==='All'||x.category===cat).slice().sort((a,b)=>mealPreferenceScore(b)-mealPreferenceScore(a));
+ document.getElementById('mealLibrary').innerHTML=list.map(x=>{const fb=data.mealProfile.feedback[x.id]||'',score=mealPreferenceScore(x);return '<div class="meal-card"><div class="meal-meta">'+esc(x.category)+' · '+x.servings+' servings</div><h3>'+esc(x.name)+'</h3><div class="small">'+x.prep+' · '+x.protein+'g protein/serving · ~'+x.calories+' kcal</div>'+(data.mealProfile.completed?'<div class="meal-match">'+(score>0?'Matches some of your preferences':score<0?'Lower priority based on your feedback':'Suggested for you to try')+'</div>':'')+'<button data-recipe="'+x.id+'">View recipe</button><button type="button" data-shop-recipe="'+x.id+'">Add ingredients to list</button><div class="meal-feedback"><button type="button" class="'+(fb==='love'?'selected':'')+'" data-meal-feedback="'+x.id+'" data-value="love">♥ I like this</button><button type="button" class="'+(fb==='dislike'?'selected':'')+'" data-meal-feedback="'+x.id+'" data-value="dislike">Not for me</button></div></div>'}).join('');
+ document.querySelectorAll('[data-recipe]').forEach(b=>b.onclick=()=>showRecipe(b.dataset.recipe));document.querySelectorAll('[data-shop-recipe]').forEach(b=>b.onclick=()=>{const m=mealById(b.dataset.shopRecipe);if(m){addRecipeToShoppingList(m.id,m.servings);activeMealTab('shopping')}});
+ document.querySelectorAll('[data-meal-feedback]').forEach(b=>b.onclick=()=>mealSetFeedback(b.dataset.mealFeedback,b.dataset.value));
+ document.getElementById('stockRecipe').innerHTML='<option value="">Custom meal</option>'+mealLibrary.map(x=>'<option value="'+x.id+'">'+esc(x.name)+'</option>').join('');
+ document.getElementById('foodLogRecipe').innerHTML='<option value="">Choose a prepared recipe (optional)</option>'+mealLibrary.map(x=>'<option value="'+x.id+'">'+esc(x.name)+'</option>').join('');
+ renderWeeklyPrep();renderPrepared();renderFoodLog();renderShoppingList();
 }
 function closeRecipe(){let detail=document.getElementById('recipeDetail');detail.classList.remove('recipe-open');detail.style.display='none';document.body.style.overflow=''}
 function showRecipe(id){let m=mealById(id);if(!m)return;let detail=document.getElementById('recipeDetail');detail.innerHTML='<div class="row"><div><div class="meal-meta">'+m.category+' · '+m.servings+' servings</div><h2>'+esc(m.name)+'</h2><div class="small">'+m.prep+' · ~'+m.calories+' kcal · '+m.protein+'g protein per serving (estimate)</div></div><button id="closeRecipe">Close</button></div><h3 class="section">Ingredients · full batch</h3><ul class="recipe-ingredients">'+m.ingredients.map(x=>'<li><strong>'+esc(x[1])+'</strong> '+esc(x[0])+'</li>').join('')+'</ul><h3 class="section">Instructions</h3><ol>'+m.steps.map(x=>'<li style="margin:7px 0">'+esc(x)+'</li>').join('')+'</ol><p class="small"><strong>Storage:</strong> '+esc(m.storage)+'</p><p class="small"><strong>Prep tip:</strong> '+esc(m.tip)+'</p><button class="primary" id="addRecipeWeek">Add to this week’s prep</button>';detail.style.display='block';detail.classList.add('recipe-open');detail.scrollTop=0;document.body.style.overflow='hidden';document.getElementById('closeRecipe').onclick=closeRecipe;document.getElementById('addRecipeWeek').onclick=()=>{closeRecipe();data.weeklyPrep[id]=data.weeklyPrep[id]||m.servings;save();activeMealTab('week');renderMealHQ()}}
@@ -609,7 +710,8 @@ function renderPrepared(){let items=data.prepMeals.filter(x=>Number(x.portions)>
 document.querySelectorAll('[data-eat]').forEach(b=>b.onclick=()=>{let x=data.prepMeals.find(y=>y.id===b.dataset.eat);if(!x||x.portions<1)return;x.portions--;data.foodLog.push({id:crypto.randomUUID(),date:dateNow(),recipe:x.recipe,portions:1,source:'Prepared inventory'});save()});document.querySelectorAll('[data-remove-stock]').forEach(b=>b.onclick=()=>{data.prepMeals=data.prepMeals.filter(x=>x.id!==b.dataset.removeStock);save()});
 }
 function renderFoodLog(){let rows=data.foodLog.slice().sort((a,b)=>b.date.localeCompare(a.date)).slice(0,30);document.getElementById('foodLogHistory').innerHTML=rows.length?'<h3>Recent food log</h3>'+rows.map(x=>{let m=mealById(x.recipe);return '<div class="meal-row"><div><strong>'+esc(m?.name||x.custom||'Meal')+'</strong><div class="small">'+esc(x.date)+' · '+esc(x.portions)+' portion(s) · '+esc(x.source||'Manual log')+'</div></div><button class="danger" data-delete-food="'+x.id+'">Delete</button></div>'}).join(''):'<div class="empty">No meals logged yet.</div>';document.querySelectorAll('[data-delete-food]').forEach(b=>b.onclick=()=>{data.foodLog=data.foodLog.filter(x=>x.id!==b.dataset.deleteFood);save()})}
-document.querySelectorAll('[data-meal-tab]').forEach(b=>b.onclick=()=>activeMealTab(b.dataset.mealTab));document.getElementById('mealCategory').onchange=renderMealHQ;document.getElementById('copyShoppingList').onclick=()=>{const lines=['FITNESS HQ SHOPPING LIST'];(data.shoppingList||[]).forEach(item=>{const m=mealById(item.recipeId);if(!m)return;const mult=Number(item.portions||m.servings)/m.servings;lines.push('\n'+m.name+' — '+item.portions+' portions');m.ingredients.forEach(([name,qty],i)=>lines.push(((item.checkedItems||[]).includes(i)?'[x] ':'[ ] ')+name+': '+(mult===1?qty:qty+' × '+mult.toFixed(2))))});const value=lines.join('\n');if(navigator.clipboard?.writeText)navigator.clipboard.writeText(value).then(()=>alert('Shopping list copied.')).catch(()=>alert('Copy unavailable in this browser.'));else alert(value)};document.getElementById('clearShoppingList').onclick=()=>{if(confirm('Clear the entire shopping list?')){data.shoppingList=[];save()}};
+document.querySelectorAll('[data-meal-tab]').forEach(b=>b.onclick=()=>activeMealTab(b.dataset.mealTab));document.getElementById('mealCategory').onchange=renderMealHQ;
+document.getElementById('openMealTaste').onclick=mealTasteOpen;document.getElementById('editMealTaste').onclick=mealTasteOpen;document.getElementById('closeMealTaste').onclick=mealTasteClose;document.getElementById('mealTasteBack').onclick=()=>{if(mealTasteStep>0){mealTasteStep--;mealTasteRender()}};document.getElementById('mealTasteNext').onclick=mealTasteAdvance;document.getElementById('copyShoppingList').onclick=()=>{const lines=['FITNESS HQ SHOPPING LIST'];(data.shoppingList||[]).forEach(item=>{const m=mealById(item.recipeId);if(!m)return;const mult=Number(item.portions||m.servings)/m.servings;lines.push('\n'+m.name+' — '+item.portions+' portions');m.ingredients.forEach(([name,qty],i)=>lines.push(((item.checkedItems||[]).includes(i)?'[x] ':'[ ] ')+name+': '+(mult===1?qty:qty+' × '+mult.toFixed(2))))});const value=lines.join('\n');if(navigator.clipboard?.writeText)navigator.clipboard.writeText(value).then(()=>alert('Shopping list copied.')).catch(()=>alert('Copy unavailable in this browser.'));else alert(value)};document.getElementById('clearShoppingList').onclick=()=>{if(confirm('Clear the entire shopping list?')){data.shoppingList=[];save()}};
 document.getElementById('suggestWeek').onclick=()=>{data.weeklyPrep={'yogurt-oats':4,'chicken-rice':4,'turkey-taco':4,'chicken-fajita':4,'cottage-snack':4};save()};document.getElementById('copyGroceries').onclick=()=>{let ids=Object.keys(data.weeklyPrep).filter(id=>mealById(id)),lines=['WEEKLY MEAL PREP GROCERY LIST'];ids.forEach(id=>{let m=mealById(id),mult=Number(data.weeklyPrep[id]||m.servings)/m.servings;lines.push('\n'+m.name+' ('+data.weeklyPrep[id]+' portions)');m.ingredients.forEach(([name,qty])=>lines.push('- '+name+': '+qty+(mult!==1?' × '+mult.toFixed(2):'')))});let list=lines.join('\n');if(navigator.clipboard?.writeText)navigator.clipboard.writeText(list).then(()=>alert('Ingredient list copied.')).catch(()=>alert('Copy unavailable in this browser.'));else alert(list)};document.getElementById('clearWeek').onclick=()=>{if(confirm('Clear this week’s selected recipes?')){data.weeklyPrep={};save()}};
 document.getElementById('stockForm').onsubmit=e=>{e.preventDefault();let f=new FormData(e.target),recipe=f.get('recipe'),m=recipe?mealById(recipe):null,name=m?.name||f.get('customName').trim(),category=m?.category||f.get('category');if(!name){alert('Choose a recipe or enter the name of the meal you made.');return}data.prepMeals.push({id:crypto.randomUUID(),recipe:m?.id||'',name,category,portions:Number(f.get('portions')),date:f.get('date'),storage:f.get('storage')});e.target.reset();e.target.elements.date.value=dateNow();save()};
 document.getElementById('foodLogForm').onsubmit=e=>{e.preventDefault();let f=new FormData(e.target),recipe=f.get('meal');if(!recipe&&!f.get('custom').trim()){alert('Choose a recipe or describe what you ate.');return}let eaten=Number(f.get('portions')||1);if(recipe){let stock=data.prepMeals.find(x=>x.recipe===recipe&&Number(x.portions)>=eaten);if(stock)stock.portions-=eaten}data.foodLog.push({id:crypto.randomUUID(),date:f.get('date'),recipe,custom:f.get('custom'),portions:eaten,source:'Manual log'});e.target.elements.custom.value='';save()};
