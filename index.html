@@ -677,7 +677,7 @@ function renderMealTasteSummary(){
 function mealPreferenceScore(m){
  mealTasteEnsure();const p=data.mealProfile,hay=(m.name+' '+m.ingredients.map(x=>x[0]).join(' ')).toLowerCase();
  let score=0;const fav=[...(p.love||[]),...(p.proteins||[]),...(p.carbs||[]),...(p.vegetables||[]),...(p.flavors||[])];
- fav.forEach(v=>{const t=v.toLowerCase().replace(/s$/,'');if(t&&hay.includes(t))score+=3});
+ fav.forEach(v=>{const raw=v.toLowerCase().trim(),t=raw.endsWith('oes')?raw.slice(0,-2):raw.replace(/s$/,'');if(raw&&hay.includes(raw)||t&&hay.includes(t))score+=3});
  (p.avoid||[]).forEach(v=>{const t=v.toLowerCase().trim();if(t&&hay.includes(t))score-=20});
  const feedback=p.feedback[m.id];if(feedback==='love')score+=12;if(feedback==='dislike')score-=30;
  return score;
