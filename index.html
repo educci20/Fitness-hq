@@ -185,6 +185,10 @@ if(done){quick.innerHTML='<button type="button" class="primary" id="coachShowSum
 else if(data.trainerProfile.started&&idx>=0&&!coachQuestions[idx].free){quick.innerHTML=coachQuestions[idx].options.map(o=>'<button type="button" data-coach-answer="'+esc(o)+'">'+esc(o)+'</button>').join('')}
 else quick.innerHTML='';
 quick.querySelectorAll('[data-coach-answer]').forEach(b=>b.onclick=()=>coachAnswer(b.dataset.coachAnswer));
+const summaryButton=quick.querySelector('#coachShowSummary');
+if(summaryButton)summaryButton.onclick=()=>{const p=data.trainerProfile.answers;const summary=coachQuestions.map(q=>q.key+': '+(p[q.key]||'Not answered')).join('\\n');coachAddMessage('bot','Here is your current profile:\\n'+summary+'\\n\\nReview these details and make sure they are accurate.');coachSave()};
+const continueButton=quick.querySelector('#coachContinue');
+if(continueButton)continueButton.onclick=()=>{coachAddMessage('bot','What else should I know about your goals, schedule, training history, or preferences?');coachSave()};
 const p=data.trainerProfile.answers,labels={goal:'Main goal',target:'Target / event',experience:'Experience',availability:'Availability',equipment:'Equipment',limitations:'Limitations',preferences:'Preferences'};
 document.getElementById('coachProfileSummary').innerHTML=Object.keys(labels).filter(k=>p[k]).map(k=>'<div style="padding:6px 0;border-bottom:1px solid var(--line)"><strong>'+labels[k]+':</strong><br>'+esc(p[k])+'</div>').join('')||'Your profile will build as you answer the questions.';
 }
@@ -206,8 +210,6 @@ document.getElementById('coachStartInterview').onclick=()=>coachStart();
 document.querySelectorAll('[data-starter]').forEach(b=>b.onclick=()=>coachStart(b.dataset.starter));
 document.getElementById('coachReset').onclick=()=>{if(!confirm('Start a new coach interview? This clears the current coach conversation and answers.'))return;data.trainerProfile={answers:{},started:false,complete:false};data.trainerMessages=[];coachRender();coachStart()};
 document.getElementById('coachReplyForm').onsubmit=e=>{e.preventDefault();const input=document.getElementById('coachReply'),v=input.value.trim();if(!v)return;if(!data.trainerProfile?.started){coachStart();}else if(coachNextIndex()>=0){coachAnswer(v)}else{coachAddMessage('user',v);coachAddMessage('bot','I’ve saved that additional note. The guided intake is complete; a live AI coach will be able to reason about follow-up questions and adjust your program once the secure AI connection is added.');coachSave()}input.value=''};
-document.getElementById('coachShowSummary').onclick=()=>{const p=data.trainerProfile.answers;const summary=coachQuestions.map(q=>q.key+': '+(p[q.key]||'Not answered')).join('\n');coachAddMessage('bot','Here is your current profile:\n'+summary+'\n\nReview these details and make sure they are accurate.');coachSave()};
-document.getElementById('coachContinue').onclick=()=>{coachAddMessage('bot','What else should I know about your goals, schedule, training history, or preferences?');coachSave()};
 coachEnsure();coachRender();
 
 document.querySelectorAll('form [name="date"]').forEach(x=>x.value=dateNow());
