@@ -329,7 +329,7 @@ function renderMealHQ(){
 let cat=document.getElementById('mealCategory').value;
 document.getElementById('mealLibrary').innerHTML=mealLibrary.filter(x=>cat==='All'||x.category===cat).map(x=>'<div class="meal-card"><div class="meal-meta">'+esc(x.category)+' · '+x.servings+' servings</div><h3>'+esc(x.name)+'</h3><div class="small">'+x.prep+' · '+x.protein+'g protein/serving · ~'+x.calories+' kcal</div><button data-recipe="'+x.id+'">View recipe</button></div>').join('');
 document.querySelectorAll('[data-recipe]').forEach(b=>b.onclick=()=>showRecipe(b.dataset.recipe));
-document.getElementById('stockRecipe').innerHTML=mealLibrary.map(x=>'<option value="'+x.id+'">'+esc(x.name)+'</option>').join('');
+document.getElementById('stockRecipe').innerHTML='<option value="">Custom meal</option>'+mealLibrary.map(x=>'<option value="'+x.id+'">'+esc(x.name)+'</option>').join('');
 document.getElementById('foodLogRecipe').innerHTML='<option value="">Choose a prepared recipe (optional)</option>'+mealLibrary.map(x=>'<option value="'+x.id+'">'+esc(x.name)+'</option>').join('');
 renderWeeklyPrep();renderPrepared();renderFoodLog();
 }
