@@ -148,6 +148,31 @@ footer{padding-bottom:10px}
 @media(min-width:761px){
  nav{position:sticky;top:64px;z-index:4;justify-content:center}
 }
+
+/* Navigation stays at the top on every screen size */
+nav#nav{
+ position:sticky;top:0;bottom:auto;left:auto;right:auto;z-index:1400;
+ display:flex;flex-wrap:nowrap;justify-content:flex-start;gap:8px;
+ overflow-x:auto;overflow-y:hidden;
+ padding:10px 14px;
+ background:rgba(8,12,20,.94);
+ border-top:0;border-bottom:1px solid rgba(85,173,255,.18);
+ box-shadow:0 8px 24px rgba(0,0,0,.22);
+ backdrop-filter:blur(18px);-webkit-overflow-scrolling:touch;
+}
+nav#nav button{flex:0 0 auto;white-space:nowrap}
+@media(max-width:760px){
+ nav#nav{
+  position:sticky;top:0;bottom:auto;left:auto;right:auto;
+  padding:9px 10px;gap:6px;
+  border-top:0;border-bottom:1px solid #2b405d;
+  box-shadow:0 8px 24px #0006;
+ }
+ nav#nav button{padding:9px 12px;font-size:12px}
+ main{padding:18px 12px 40px}
+ .coach-fab{bottom:calc(18px + env(safe-area-inset-bottom))}
+ .coach-panel{bottom:calc(84px + env(safe-area-inset-bottom))}
+}
 </style>
 <style id="meal-taste-builder-style">
 /* Guided food-preference builder */
