@@ -222,7 +222,7 @@ coachSave();
 }
 document.getElementById('coachStartInterview').onclick=()=>{const screen=document.getElementById('coachChatCard');screen.style.display='block';screen.classList.add('coach-interview-open');document.body.style.overflow='hidden';coachStart();};
 document.getElementById('coachClose').onclick=()=>{const screen=document.getElementById('coachChatCard');screen.classList.remove('coach-interview-open');screen.style.display='none';document.body.style.overflow='';};
-document.querySelectorAll('[data-starter]').forEach(b=>b.onclick=()=>coachStart(b.dataset.starter));
+document.querySelectorAll('[data-starter]').forEach(b=>b.onclick=()=>{const screen=document.getElementById('coachChatCard');screen.style.display='block';screen.classList.add('coach-interview-open');document.body.style.overflow='hidden';coachStart(b.dataset.starter)});
 document.getElementById('coachReset').onclick=()=>{if(!confirm('Start a new coach interview? This clears the current coach conversation and answers.'))return;data.trainerProfile={answers:{},started:false,complete:false};data.trainerMessages=[];coachRender();const screen=document.getElementById('coachChatCard');screen.style.display='block';screen.classList.add('coach-interview-open');document.body.style.overflow='hidden';coachStart()};
 document.getElementById('coachReplyForm').onsubmit=e=>{e.preventDefault();const input=document.getElementById('coachReply'),v=input.value.trim();if(!v)return;if(!data.trainerProfile?.started){coachStart();return;}if(coachNextIndex()>=0){coachAnswer(v);input.value='';input.focus();}};
 coachEnsure();coachRender();
