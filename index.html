@@ -280,6 +280,7 @@ button,.btn{min-height:44px;padding:10px 14px;border:1px solid #374761;backgroun
  #dashboard .athlete-ride-distance{font-size:25px}
 }
 </style>
+<style id="training-recommended-routes">.training-route-option{padding:18px}.training-route-option h3{margin-bottom:5px}.training-route-option>p{margin:0 0 13px}.training-route-metrics{display:flex;gap:28px;margin:13px 0}.training-route-metrics>div{display:grid;gap:3px}.training-route-metrics strong{font-size:19px}.training-route-option .actions{gap:8px}.training-route-option a{color:var(--blue)}.training-route-option button:disabled{opacity:.5;cursor:not-allowed}@media(max-width:760px){.training-route-option .actions button{flex:1 1 125px}.training-route-option .actions{margin-top:14px}}</style>
 </head>
 <body>
 <header><div><div class="brand">FITNESS <span>HQ</span></div></div><div class="small" id="today"></div></header>
@@ -659,45 +660,110 @@ const trainingRoutePlans={
 3:{name:'Gravel skills loop',distance:6,min:5,max:7,climb:'150–300 ft',surface:'Gravel',profile:'gravel',bike:'Gravel bike',effort:'RPE 3–4/10',description:'Favor smooth, maintained gravel and quiet connecting roads. Avoid technical descents, loose surfaces, and steep climbs.'},
 5:{name:'Long mixed-surface loop',distance:9,min:8,max:10,climb:'200–400 ft',surface:'Mixed',profile:'mixed',bike:'Gravel bike',effort:'RPE 3–4/10',description:'Use familiar pavement and smooth gravel. Keep the effort steady and carry water and carbohydrate.'}
 };
+const trainingRouteDirections=[
+ {id:'north',name:'North loop',bearing:0,offset:0},
+ {id:'southeast',name:'Southeast loop',bearing:120,offset:.5},
+ {id:'southwest',name:'Southwest loop',bearing:240,offset:-.5}
+];
+const trainingRouteCache=new Map();
+let trainingStartPromise=null,trainingRouteQueue=Promise.resolve();
 function trainingRouteMarkup(dayIndex){
  const plan=trainingRoutePlans[dayIndex];if(!plan)return '';
- return '<div class="workout-glossary section" id="trainingRoutePanel"><div class="meal-meta">PRESCRIBED ROUTE · '+esc(plan.surface.toUpperCase())+'</div><h3>'+esc(plan.name)+'</h3><p class="small">'+esc(plan.min+'–'+plan.max+' mi · target '+plan.distance+' mi · '+plan.climb+' climbing · '+plan.bike+' · '+plan.effort)+'</p><p class="small">'+esc(plan.description)+'</p><p class="small"><strong>Start and finish:</strong> 20 Commerce Street, Flemington, NJ. This is a loop that returns to the same starting point.</p><div class="actions"><button type="button" class="primary" id="buildTrainingRoute">Build route + GPX</button></div><div id="trainingRouteStatus" class="small" aria-live="polite">Build the route when you are ready. You can download the GPX and upload it to Strava.</div><div id="trainingRouteResult"></div></div>';
+ return '<section class="section" id="trainingRoutePanel"><h2>Recommended routes</h2><p>'+esc(plan.min+'–'+plan.max+' mi · '+plan.climb+' climbing target · '+plan.bike)+'</p><p class="small">Choose one of three loops from 20 Commerce Street, Flemington, NJ. Each returns to its starting point. '+esc(plan.description)+'</p><p class="small">Calculating routes shares this starting address and nearby waypoints with the existing public geocoding and cycling routing services (Nominatim and BRouter).</p><div class="actions" style="margin-bottom:14px"><button type="button" class="primary" data-calculate-all-routes>Calculate all 3 routes</button></div><div class="stack">'+trainingRouteDirections.map(option=>'<article class="card training-route-option" data-training-option="'+option.id+'"><h3>'+esc(option.name)+'</h3><p class="small">'+esc((plan.distance+option.offset)+' mi target · '+plan.surface+' routing preference')+'</p><div class="training-route-result" aria-live="polite"><p class="small">Not calculated yet.</p></div><div class="actions"><button type="button" data-route-build>Calculate route</button><button type="button" class="primary" data-training-gpx disabled>Download GPX</button></div></article>').join('')+'</div><p class="small">Distances and climbing are calculated from the routed track when available. Surface, traffic and access are not verified; review the route and current conditions before riding.</p></section>';
 }
-async function buildTrainingRoute(dayIndex){
- const plan=trainingRoutePlans[dayIndex];if(!plan)return;
- const status=document.getElementById('trainingRouteStatus'),result=document.getElementById('trainingRouteResult'),button=document.getElementById('buildTrainingRoute');
- if(!status||!result||!button)return;
- button.disabled=true;result.innerHTML='';status.textContent='Finding your Flemington start point…';
+function getTrainingStart(){
+ if(!trainingStartPromise)trainingStartPromise=geocodePlace('20 Commerce Street, Flemington, NJ').catch(error=>{trainingStartPromise=null;throw error});
+ return trainingStartPromise;
+}
+function trainingLoopPoints(start,bearing,radius){
+ const rad=Math.PI/180,lonScale=69*Math.max(.2,Math.cos(start.lat*rad));
+ const point=(angle,distance)=>[start.lon+Math.sin(angle*rad)*distance/lonScale,start.lat+Math.cos(angle*rad)*distance/69];
+ return [[start.lon,start.lat],point(bearing-50,radius),point(bearing,radius*1.22),point(bearing+50,radius),[start.lon,start.lat]];
+}
+async function fetchTrainingLoop(points,profile){
+ const params=new URLSearchParams({lonlats:points.map(p=>p.join(',')).join('|'),profile,alternativeidx:'0',format:'geojson'});
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),18000);
  try{
-  const start=await geocodePlace('20 Commerce Street, Flemington, NJ');
-  const profile=plan.profile==='road'?'fastbike':'trekking';
-  let radius=plan.distance/(2*Math.PI),coords=[],distance=0,climb=0;
-  const makePoints=()=>{const latOffset=radius/69,lonOffset=radius/(69*Math.max(.2,Math.cos(start.lat*Math.PI/180)));return [[start.lon,start.lat],[start.lon,start.lat+latOffset],[start.lon+lonOffset,start.lat],[start.lon,start.lat-latOffset],[start.lon-lonOffset,start.lat],[start.lon,start.lat]]};
-  async function fetchLoopRoute(points){
-   const params=new URLSearchParams({lonlats:points.map(p=>p.join(',')).join('|'),profile,alternativeidx:'0',format:'geojson'});
-   const response=await fetch('https://brouter.de/brouter?'+params.toString());
-   if(!response.ok)throw Error('The cycling route service returned '+response.status+'.');
-   const geo=await response.json(),feature=geo.features?.[0];
-   if(!feature?.geometry?.coordinates?.length)throw Error('No route was returned. Try again later.');
-   return feature.geometry.coordinates;
-  }
-  status.textContent='Routing a loop back to your start point…';
-  for(let attempt=0;attempt<4;attempt++){
-   coords=await fetchLoopRoute(makePoints());distance=0;climb=0;
-   for(let i=1;i<coords.length;i++){distance+=haversine(coords[i-1],coords[i]);if(coords[i].length>2&&coords[i-1].length>2){const dz=coords[i][2]-coords[i-1][2];if(dz>0)climb+=dz}}
-   const miles=distance/1609.344,ratio=plan.distance/miles;
-   if(!Number.isFinite(ratio)||Math.abs(ratio-1)<.04)break;
-   radius*=Math.max(.55,Math.min(1.45,ratio));
-  }
-  const miles=distance/1609.344,feet=climb*3.28084;
-  const savedRoute={id:crypto.randomUUID(),name:'Training · '+plan.name+' · '+miles.toFixed(1)+' mi',distance:miles,climb:feet,surface:plan.surface,start:start.label,end:start.label,coords:coords.map(p=>p.slice()),savedAt:dateNow(),notes:'Prescribed '+plan.name+'; target '+plan.min+'–'+plan.max+' mi, '+plan.climb+' climbing. Starts and finishes at 20 Commerce Street, Flemington, NJ.'};
-  const xml=makeRouteGpx(savedRoute),blob=new Blob([xml],{type:'application/gpx+xml'}),url=URL.createObjectURL(blob);
-  result.innerHTML='<div class="small"><strong>Route ready:</strong> '+miles.toFixed(1)+' mi · '+(coords.some(p=>p.length>2)?Math.round(feet).toLocaleString()+' ft climbing':'climbing unavailable')+' · '+esc(plan.surface)+'<br>Start and finish: same Flemington location.</div><div class="actions"><button type="button" class="primary" id="downloadTrainingGpx">Download GPX for Strava</button><button type="button" id="saveTrainingRoute">Save to My Routes</button></div><p class="small">'+(miles<plan.min||miles>plan.max?'The calculated distance is outside the target range; review it before using it for this workout. ':'')+(coords.some(p=>p.length>2)&&(feet<Number(plan.climb.split(/[–-]/)[0])||feet>Number(plan.climb.split(/[–-]/)[1]))?'Climbing differs from the planned range. ':'')+'Inspect the route and surface before riding; the gravel profile does not guarantee every segment is gravel.</p>';
-  document.getElementById('downloadTrainingGpx').onclick=()=>{const a=document.createElement('a');a.href=url;a.download=plan.name.toLowerCase().replace(/[^a-z0-9]+/g,'-')+'.gpx';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)};
-  document.getElementById('saveTrainingRoute').onclick=()=>{data.savedRoutes=data.savedRoutes||[];data.savedRoutes.push({...savedRoute});save();document.getElementById('saveTrainingRoute').textContent='Saved to My Routes';document.getElementById('saveTrainingRoute').disabled=true};
-  status.textContent='Route calculated. Review the distance, climbing, and map before riding.';
- }catch(err){status.textContent='Could not build this route: '+err.message+' Public routing services can occasionally be unavailable or rate-limited.'}
- finally{button.disabled=false}
+  const response=await fetch('https://brouter.de/brouter?'+params.toString(),{signal:controller.signal});
+  if(!response.ok)throw Error('Cycling routing service returned '+response.status+'.');
+  const geo=await response.json(),coords=geo.features?.[0]?.geometry?.coordinates;
+  if(!Array.isArray(coords)||coords.length<3||!coords.every(p=>Array.isArray(p)&&Number.isFinite(p[0])&&Number.isFinite(p[1])))throw Error('No usable cycling track was returned.');
+  if(haversine(coords[0],coords[coords.length-1])>60||haversine(coords[0],points[0])>150)throw Error('The routing service could not close the loop near your starting point.');
+  // BRouter can snap the start to the adjacent road. Use the same snapped start/end.
+  if(haversine(coords[0],coords[coords.length-1])>1)throw Error('The route did not finish at its starting point. Try again.');
+  return coords;
+ }finally{clearTimeout(timer)}
+}
+function measureTrainingLoop(coords){
+ let distance=0,climb=0;const hasElevation=coords.every(p=>p.length>2&&Number.isFinite(p[2]));
+ for(let i=1;i<coords.length;i++){distance+=haversine(coords[i-1],coords[i]);if(hasElevation)climb+=Math.max(0,coords[i][2]-coords[i-1][2])}
+ return {miles:distance/1609.344,feet:hasElevation?climb*3.28084:null};
+}
+async function calculateTrainingRoute(dayIndex,option){
+ const plan=trainingRoutePlans[dayIndex],target=plan.distance+option.offset,start=await getTrainingStart(),profile=plan.profile==='road'?'fastbike':'trekking';
+ let radius=target/4.5,best=null;
+ const maxClimb=Number(plan.climb.split(/[–-]/)[1].replace(/[^0-9]/g,''));
+ for(let attempt=0;attempt<4;attempt++){
+  const points=trainingLoopPoints(start,option.bearing,radius);
+  let coords;
+  try{coords=await fetchTrainingLoop(points,profile)}catch(error){if(best)break;throw error}
+  const {miles,feet}=measureTrainingLoop(coords);
+  if(!Number.isFinite(miles)||miles<.2)throw Error('The routing service returned a route that is too short.');
+  const outside=Math.max(0,plan.min-miles,miles-plan.max),score=outside*6+Math.abs(miles-target)+(feet===null?0:Math.max(0,feet-maxClimb)/200);
+  if(!best||score<best.score)best={points,coords,miles,feet,score};
+  if(!outside&&Math.abs(miles-target)<=.45&&(feet===null||feet<=maxClimb))break;
+  const ratio=target/miles;
+  if(Math.abs(ratio-1)<.04)break;
+  radius*=Math.max(.55,Math.min(1.5,ratio));
+ }
+ if(!best)throw Error('No cycle route could be calculated.');
+ const route={id:'training-'+dayIndex+'-'+option.id+'-'+Date.now(),name:plan.name+' · '+option.name+' · '+best.miles.toFixed(1)+' mi',distance:best.miles,climb:best.feet,surface:plan.surface+' preference (unverified)',start:'20 Commerce Street, Flemington, NJ',end:'20 Commerce Street, Flemington, NJ',coords:best.coords,savedAt:dateNow(),notes:'Training loop. Review the route and conditions before riding. Surface and access are unverified.',mapUrl:'https://brouter.de/brouter-web/#map=13/'+start.lat+'/'+start.lon+'&lonlats='+best.points.map(p=>p.join(',')).join(';')+'&profile='+profile};
+ return route;
+}
+function downloadTrainingRoute(route){
+ const blob=new Blob([makeRouteGpx(route)],{type:'application/gpx+xml'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+ a.href=url;a.download=route.name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/-$/,'')+'.gpx';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),15000);
+}
+function showCalculatedTrainingRoute(card,dayIndex,route){
+ const plan=trainingRoutePlans[dayIndex],result=card.querySelector('.training-route-result'),build=card.querySelector('[data-route-build]'),download=card.querySelector('[data-training-gpx]');
+ const maxClimb=Number(plan.climb.split(/[–-]/)[1].replace(/[^0-9]/g,'')),inRange=route.distance>=plan.min&&route.distance<=plan.max,climbOk=route.climb!==null&&route.climb<=maxClimb;
+ const warning=!inRange?'Outside planned mileage — choose a closer match.':route.climb===null?'Climbing unavailable — review elevation before riding.':!climbOk?'Climbing exceeds target — choose a flatter option.':'Matches planned mileage and climbing limit.';
+ result.innerHTML='<div class="training-route-metrics"><div><span class="small">Distance</span><strong>'+route.distance.toFixed(1)+' mi</strong></div><div><span class="small">Climbing</span><strong>'+(route.climb===null?'Unavailable':Math.round(route.climb).toLocaleString()+' ft')+'</strong></div></div><p class="small"'+(!inRange||!climbOk?' style="color:var(--amber)"':'')+'>'+warning+'</p><a href="'+esc(route.mapUrl)+'" target="_blank" rel="noopener">View route map</a>';
+ build.textContent='Save to My Routes';build.disabled=false;
+ const alreadySaved=()=>data.savedRoutes.some(r=>r.id===route.id);
+ if(alreadySaved()){build.textContent='Saved';build.disabled=true}
+ build.onclick=()=>{if(!alreadySaved()){data.savedRoutes.push({...route,savedAt:dateNow()});save()}build.textContent='Saved';build.disabled=true};
+ download.disabled=false;download.onclick=()=>downloadTrainingRoute(route);
+}
+function bindTrainingRoutes(dayIndex,panel){
+ const cards=[...panel.querySelectorAll('[data-training-option]')];
+ if(!cards.length)return;
+ function request(card){
+  const option=trainingRouteDirections.find(x=>x.id===card.dataset.trainingOption),key=dayIndex+'-'+option.id,build=card.querySelector('[data-route-build]'),result=card.querySelector('.training-route-result');
+  if(!option||build.disabled)return Promise.resolve();
+  if(trainingRouteCache.has(key)){showCalculatedTrainingRoute(card,dayIndex,trainingRouteCache.get(key));return Promise.resolve()}
+  result.textContent='Calculating a cycling loop…';build.textContent='Calculating…';build.disabled=true;
+  // Serialize requests to avoid flooding the existing public routing service.
+  const task=trainingRouteQueue.then(async()=>{
+   if(!card.isConnected||!panel.classList.contains('workout-open'))return;
+   try{
+    const route=trainingRouteCache.get(key)||await calculateTrainingRoute(dayIndex,option);
+    trainingRouteCache.set(key,route);
+    if(card.isConnected&&panel.classList.contains('workout-open'))showCalculatedTrainingRoute(card,dayIndex,route);
+   }catch(error){
+    if(!card.isConnected)return;
+    result.textContent='Could not calculate this route. Check your connection and retry. '+error.message;
+    build.disabled=false;build.textContent='Retry route';
+   }
+  });
+  trainingRouteQueue=task.catch(()=>{});
+  return task;
+ }
+ cards.forEach(card=>{card.querySelector('[data-route-build]').onclick=()=>request(card)});
+ // Only contact the public route services after an explicit calculation request.
+ const all=panel.querySelector('[data-calculate-all-routes]');
+ all.onclick=async()=>{all.disabled=true;all.textContent='Calculating routes…';await Promise.all(cards.map(card=>request(card)));if(all.isConnected){all.disabled=false;all.textContent='Calculate all 3 routes'}};
+ cards.forEach(card=>{const key=dayIndex+'-'+card.dataset.trainingOption;if(trainingRouteCache.has(key))showCalculatedTrainingRoute(card,dayIndex,trainingRouteCache.get(key))});
 }
 const workoutWhy={
 0:{title:'Upper-body strength A',purpose:'Maintain and develop chest, back, shoulder, and arm strength while keeping leg fatigue low during a cycling-focused training block.',physiology:'Controlled resistance sets challenge the target muscles and provide a reason for them to maintain or build strength. This complements cycling, which is predominantly repetitive lower-body endurance work; it does not replace riding.',dose:'The prescribed 2–3 sets of 8–12 reps give a manageable strength stimulus. Use a load that leaves roughly 2–3 good reps in reserve; the goal is repeatable quality, not failure.',timing:'Monday follows the rest day and precedes Tuesday’s easy ride. Upper-body work avoids adding planned leg fatigue before the cycling sessions.',success:'Complete clean reps with stable posture and no leg drive. Record load and reps; gradual improvement with the same technique is the target.',watch:'Do not push through pain or use forceful leg drive. No lower-body exercise is cleared by this plan.'},
@@ -730,7 +796,7 @@ function showWorkoutWhy(dayIndex){
  panel.innerHTML='<h3>Why I prescribed this workout</h3><h4>'+esc(why.title)+'</h4>'+[['Training purpose',why.purpose],['Physiology: what this develops',why.physiology],['Why this dose',why.dose],['Why it fits this week',why.timing],['What success looks like',why.success],['What to avoid',why.watch]].map(([h,p])=>'<div class="workout-step"><strong>'+esc(h)+'</strong><p class="small">'+esc(p)+'</p></div>').join('');
  panel.style.display='block';
 }
-function showWorkout(dayIndex){let w=workouts[dayIndex];if(!w)return;let panel=document.getElementById('workoutDetail'),day=defaults.schedule[dayIndex][0];panel.innerHTML='<div class="row"><div><div class="meal-meta">'+esc(day)+' · COMPLETE SESSION</div><h2>'+esc(w[0].split(' · ')[0])+'</h2><div class="small">Follow the sequence below in order. Times and prescriptions below match the programmed session.</div></div><button id="closeWorkout">Close</button></div><div class="actions"><button type="button" id="whyWorkoutButton">Why this workout?</button></div><div id="workoutWhyPanel" class="workout-glossary" style="display:none"></div><div class="workout-glossary" id="workoutGlossary" style="display:none"></div><div class="section"><h3>Session instructions</h3><p class="small">'+linkWorkoutTerms(w[0])+'</p></div>'+w[1].map((step,n)=>{let title=step[1],note=workoutMovementNotes[title]||'Follow the exact time, duration, effort, sets, reps, and rest prescription shown. Keep movement controlled and stop if symptoms occur.';return '<div class="workout-step"><div class="meal-meta">STEP '+(n+1)+' · '+esc(step[0])+'</div><h3>'+glossaryLink(title)+'</h3><p>'+linkWorkoutTerms(step[2])+'</p><p class="small">'+linkWorkoutTerms(note)+'</p></div>'}).join('')+trainingRouteMarkup(dayIndex)+'<div class="workout-glossary"><strong>Safety and effort</strong><p class="small">Do not push through knee pain, swelling, instability, or altered walking/pedaling. Stop if these occur. Your history of multiple knee surgeries means this plan does not grant clearance for lower-body loading; only do movements specifically cleared by your orthopedic clinician or PT. No lower-body resistance workout is prescribed in this schedule.</p></div>';panel.style.display='block';panel.classList.add('workout-open');panel.scrollTop=0;document.body.style.overflow='hidden';document.getElementById('closeWorkout').onclick=closeWorkout;panel.querySelectorAll('[data-glossary]').forEach(b=>b.onclick=()=>showGlossary(b.dataset.glossary));document.getElementById('whyWorkoutButton').onclick=()=>{const p=document.getElementById('workoutWhyPanel');if(p.style.display==='block')p.style.display='none';else showWorkoutWhy(dayIndex)};const routeButton=document.getElementById('buildTrainingRoute');if(routeButton)routeButton.onclick=()=>buildTrainingRoute(dayIndex)}
+function showWorkout(dayIndex){let w=workouts[dayIndex];if(!w)return;let panel=document.getElementById('workoutDetail'),day=defaults.schedule[dayIndex][0];panel.innerHTML='<div class="row"><div><div class="meal-meta">'+esc(day)+' · COMPLETE SESSION</div><h2>'+esc(w[0].split(' · ')[0])+'</h2><div class="small">Follow the sequence below in order. Times and prescriptions below match the programmed session.</div></div><button id="closeWorkout">Close</button></div><div class="actions"><button type="button" id="whyWorkoutButton">Why this workout?</button></div><div id="workoutWhyPanel" class="workout-glossary" style="display:none"></div><div class="workout-glossary" id="workoutGlossary" style="display:none"></div><div class="section"><h3>Session instructions</h3><p class="small">'+linkWorkoutTerms(w[0])+'</p></div>'+w[1].map((step,n)=>{let title=step[1],note=workoutMovementNotes[title]||'Follow the exact time, duration, effort, sets, reps, and rest prescription shown. Keep movement controlled and stop if symptoms occur.';return '<div class="workout-step"><div class="meal-meta">STEP '+(n+1)+' · '+esc(step[0])+'</div><h3>'+glossaryLink(title)+'</h3><p>'+linkWorkoutTerms(step[2])+'</p><p class="small">'+linkWorkoutTerms(note)+'</p></div>'}).join('')+trainingRouteMarkup(dayIndex)+'<div class="workout-glossary"><strong>Safety and effort</strong><p class="small">Do not push through knee pain, swelling, instability, or altered walking/pedaling. Stop if these occur. Your history of multiple knee surgeries means this plan does not grant clearance for lower-body loading; only do movements specifically cleared by your orthopedic clinician or PT. No lower-body resistance workout is prescribed in this schedule.</p></div>';panel.style.display='block';panel.classList.add('workout-open');panel.scrollTop=0;document.body.style.overflow='hidden';document.getElementById('closeWorkout').onclick=closeWorkout;panel.querySelectorAll('[data-glossary]').forEach(b=>b.onclick=()=>showGlossary(b.dataset.glossary));document.getElementById('whyWorkoutButton').onclick=()=>{const p=document.getElementById('workoutWhyPanel');if(p.style.display==='block')p.style.display='none';else showWorkoutWhy(dayIndex)};bindTrainingRoutes(dayIndex,panel)}
 function renderDaily(){let now=new Date(),i=(now.getDay()+6)%7,key=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0'),state=data.dailyChecks[key]||(data.dailyChecks[key]={}),w=workouts[i],m=mealPlans[i],total=w[1].length+4,done=0;
 document.getElementById('dailyDate').textContent=now.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});const hour=now.getHours();document.getElementById('athleteGreeting').textContent=hour<12?'Good morning, Enzo.':hour<18?'Good afternoon, Enzo.':'Good evening, Enzo.';document.getElementById('dailyFocus').textContent=w[0];const todayRoute=trainingRoutePlans[i];document.getElementById('dailyWorkoutMeta').textContent=todayRoute?todayRoute.min+'–'+todayRoute.max+' mi · '+todayRoute.surface:w[1].length+' steps · '+(i===0||i===4?'Strength':i===2?'Recovery':'Rest');
 function rows(items,prefix){return items.map((x,n)=>{let id=prefix+n,yes=!!state[id];if(yes)done++;return '<div class="daily-item '+(yes?'done':'')+'"><input type="checkbox" aria-label="Mark '+esc(x[1])+' complete" data-check="'+id+'" '+(yes?'checked':'')+'><div class="daily-copy"><div class="daily-time">'+esc(x[0])+'</div><strong>'+esc(x[1])+'</strong><div class="small">'+esc(x[2])+'</div></div></div>'}).join('')}
