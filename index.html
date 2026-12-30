@@ -281,6 +281,33 @@ button,.btn{min-height:44px;padding:10px 14px;border:1px solid #374761;backgroun
 }
 </style>
 <style id="training-recommended-routes">.training-route-option{padding:18px}.training-route-option h3{margin-bottom:5px}.training-route-option>p{margin:0 0 13px}.training-route-metrics{display:flex;gap:28px;margin:13px 0}.training-route-metrics>div{display:grid;gap:3px}.training-route-metrics strong{font-size:19px}.training-route-option .actions{gap:8px}.training-route-option a{color:var(--blue)}.training-route-option button:disabled{opacity:.5;cursor:not-allowed}@media(max-width:760px){.training-route-option .actions button{flex:1 1 125px}.training-route-option .actions{margin-top:14px}}</style>
+<style id="route-review-styles">
+.route-review{margin:14px 0 18px;display:grid;gap:14px;min-width:0}
+.route-review .review-map{position:relative;height:clamp(250px,39vw,380px);margin:0;background:#dce5e6;border:1px solid var(--line);border-radius:14px;overflow:hidden;isolation:isolate}
+.review-map .route-fallback{position:absolute;inset:0;width:100%;height:100%;background:#182435}
+.review-map .review-leaflet{position:absolute;inset:0;z-index:1}
+.review-map .review-fit{position:absolute;z-index:500;top:12px;right:12px;background:#172235;color:#fff;border:1px solid #536578;border-radius:10px;padding:9px 12px;min-height:40px;font-size:13px;box-shadow:0 2px 8px #0003}
+.review-map .leaflet-control-attribution{font-size:10px}
+.review-map .leaflet-control-zoom a{color:#172235}
+.review-map .review-map-note{position:absolute;z-index:499;left:12px;bottom:24px;background:#172235e8;color:#fff;border-radius:7px;padding:6px 9px;font-size:11px;max-width:calc(100% - 24px)}
+.route-review .review-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:7px 0 12px;border-bottom:1px solid var(--line)}
+.review-metrics>div{min-width:0;display:grid;gap:5px}
+.review-metrics strong{font-size:clamp(17px,3vw,24px);line-height:1.15;white-space:nowrap}
+.review-metrics .small{font-size:12px}
+.review-profile{display:grid;gap:8px}
+.review-profile-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.review-profile-head strong{font-size:15px}
+.review-profile-head output{font-size:13px;color:var(--blue)}
+.review-profile canvas{display:block;width:100%;height:148px;touch-action:pan-y}
+.review-profile input[type=range]{width:100%;height:24px;padding:0;margin:0;accent-color:var(--blue);background:transparent;box-shadow:none;border:0}
+.review-legend{display:flex;gap:15px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.review-legend span{display:inline-flex;align-items:center;gap:6px}
+.review-legend i{width:11px;height:11px;display:inline-block;border-radius:50%;background:#2d9b70}
+.review-legend .finish{background:#e9ad52}
+.saved-route-review{border-top:1px solid var(--line);padding:12px 0;min-width:0}
+.saved-route-review summary{cursor:pointer;color:var(--blue);font-weight:650;padding:8px 0}
+@media(max-width:480px){.route-review .review-map{height:270px}.review-metrics{gap:5px}.review-metrics strong{font-size:17px}.review-metrics .small{font-size:11px}}
+</style>
 </head>
 <body>
 <header><div><div class="brand">FITNESS <span>HQ</span></div></div><div class="small" id="today"></div></header>
@@ -748,7 +775,8 @@ function showCalculatedTrainingRoute(card,dayIndex,route){
  const plan=trainingRoutePlans[dayIndex],result=card.querySelector('.training-route-result'),build=card.querySelector('[data-route-build]'),download=card.querySelector('[data-training-gpx]');
  const maxClimb=Number(plan.climb.split(/[–-]/)[1].replace(/[^0-9]/g,'')),inRange=route.distance>=plan.min&&route.distance<=plan.max,climbOk=route.climb!==null&&route.climb<=maxClimb;
  const warning=!inRange?'Outside planned mileage — choose a closer match.':route.climb===null?'Climbing unavailable — review elevation before riding.':!climbOk?'Climbing exceeds target — choose a flatter option.':'Matches planned mileage and climbing limit.';
- result.innerHTML='<div class="training-route-metrics"><div><span class="small">Distance</span><strong>'+route.distance.toFixed(1)+' mi</strong></div><div><span class="small">Climbing</span><strong>'+(route.climb===null?'Unavailable':Math.round(route.climb).toLocaleString()+' ft')+'</strong></div></div><p class="small"'+(!inRange||!climbOk?' style="color:var(--amber)"':'')+'>'+warning+'</p><a href="'+esc(route.mapUrl)+'" target="_blank" rel="noopener">View route map</a>';
+ result.innerHTML=routeReviewMarkup(route)+'<p class="small"'+(!inRange||!climbOk?' style="color:var(--amber)"':'')+'>'+warning+'</p><a href="'+esc(route.mapUrl)+'" target="_blank" rel="noopener">Open route in BRouter</a>';
+ mountRouteReview(result,route);
  build.textContent='Save to My Routes';build.disabled=false;
  const alreadySaved=()=>data.savedRoutes.some(r=>r.id===route.id);
  if(alreadySaved()){build.textContent='Saved';build.disabled=true}
@@ -1064,11 +1092,97 @@ return {lat:Number(rows[0].lat),lon:Number(rows[0].lon),label:rows[0].display_na
 }
 function haversine(a,b){const R=6371000,rad=x=>x*Math.PI/180,dLat=rad(b[1]-a[1]),dLon=rad(b[0]-a[0]),q=Math.sin(dLat/2)**2+Math.cos(rad(a[1]))*Math.cos(rad(b[1]))*Math.sin(dLon/2)**2;return 2*R*Math.asin(Math.sqrt(q))}
 
+
+// Shared route review: actual track geometry, distance, elevation, and map.
+const routeReviewMaps=new Map();
+let routeReviewCleanup=null;
+function routeReviewData(coords){
+ const points=(Array.isArray(coords)?coords:[]).filter(p=>Array.isArray(p)&&Number.isFinite(p[0])&&Number.isFinite(p[1])&&Math.abs(p[0])<=180&&Math.abs(p[1])<=90);
+ const elevation=points.length>1&&points.every(p=>Number.isFinite(p[2]));
+ const samples=[];let metres=0,up=0,down=0;
+ points.forEach((p,i)=>{if(i){metres+=haversine(points[i-1],p);if(elevation){const dz=p[2]-points[i-1][2];up+=Math.max(0,dz);down+=Math.max(0,-dz)}}samples.push({mi:metres/1609.344,ft:elevation?p[2]*3.28084:null,p})});
+ return {points,samples,miles:metres/1609.344,up:elevation?up*3.28084:null,down:elevation?down*3.28084:null,elevation,loop:points.length>1&&haversine(points[0],points[points.length-1])<30};
+}
+function routeReviewMarkup(route){
+ const v=routeReviewData(route.coords),ft=x=>x===null?'—':Math.round(x).toLocaleString()+' ft';
+ if(v.points.length<2)return '<p class="small">Track geometry is not available for this route.</p>';
+ return '<div class="route-review"><div class="review-map" aria-label="Cycling route map"><canvas class="route-fallback" aria-label="Route outline"></canvas><div class="review-leaflet"></div><button type="button" class="review-fit" hidden>Fit route</button><div class="review-map-note">Route outline · loading map</div></div><div class="review-legend"><span><i></i>'+(v.loop?'Start / finish':'Start')+'</span>'+(v.loop?'':'<span><i class="finish"></i>Finish</span>')+'<span>'+esc(route.surface||'Cycling')+'</span></div><div class="review-metrics"><div><span class="small">Distance</span><strong>'+v.miles.toFixed(1)+' mi</strong></div><div><span class="small">Elevation gain</span><strong>'+ft(v.up)+'</strong></div><div><span class="small">Descent</span><strong>'+ft(v.down)+'</strong></div></div><div class="review-profile"><div class="review-profile-head"><strong>Elevation profile</strong>'+(v.elevation?'<output class="review-point"></output>':'')+'</div>'+(v.elevation?'<canvas class="review-chart" aria-label="Elevation in feet by route distance in miles"></canvas><input class="review-scrubber" aria-label="Inspect elevation along route" type="range" min="0" max="1000" value="0" step="1">':'<p class="small">Elevation data is not included for this track.</p>')+'</div></div>';
+}
+function drawRouteCanvas(canvas,v,selected){
+ const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;
+ const dpr=Math.min(window.devicePixelRatio||1,2);canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
+ const c=canvas.getContext('2d');if(!c)return;c.scale(dpr,dpr);
+ const xy=v.points.map(p=>[p[0]*Math.cos(v.points[0][1]*Math.PI/180),p[1]]);
+ let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity;xy.forEach(p=>{minX=Math.min(minX,p[0]);maxX=Math.max(maxX,p[0]);minY=Math.min(minY,p[1]);maxY=Math.max(maxY,p[1])});
+ const scale=Math.min((w-54)/Math.max(maxX-minX,.00001),(h-54)/Math.max(maxY-minY,.00001));
+ const project=p=>[w/2+(p[0]-(minX+maxX)/2)*scale,h/2-(p[1]-(minY+maxY)/2)*scale];
+ c.strokeStyle='#304157';c.lineWidth=1;for(let x=0;x<w;x+=36){c.beginPath();c.moveTo(x,0);c.lineTo(x,h);c.stroke()}for(let y=0;y<h;y+=36){c.beginPath();c.moveTo(0,y);c.lineTo(w,y);c.stroke()}
+ c.beginPath();xy.forEach((p,i)=>{const [x,y]=project(p);i?c.lineTo(x,y):c.moveTo(x,y)});c.lineJoin='round';c.lineCap='round';c.strokeStyle='#101827';c.lineWidth=8;c.stroke();c.strokeStyle='#55a7ff';c.lineWidth=4;c.stroke();
+ const dot=(i,color,r)=>{const [x,y]=project(xy[i]);c.beginPath();c.arc(x,y,r,0,2*Math.PI);c.fillStyle=color;c.fill();c.strokeStyle='#fff';c.lineWidth=2;c.stroke()};
+ if(!v.loop)dot(xy.length-1,'#e9ad52',6);dot(0,'#2d9b70',7);if(selected>0)dot(selected,'#55a7ff',5);
+}
+function drawRouteProfile(canvas,v,selected){
+ const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;
+ const dpr=Math.min(window.devicePixelRatio||1,2);canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
+ const c=canvas.getContext('2d');if(!c)return;c.scale(dpr,dpr);
+ const css=getComputedStyle(canvas), muted=css.getPropertyValue('--muted').trim()||'#9aa8bc',line=css.getPropertyValue('--line').trim()||'#303d52',accent=css.getPropertyValue('--blue').trim()||'#55a7ff';
+ let lo=Infinity,hi=-Infinity;v.samples.forEach(s=>{lo=Math.min(lo,s.ft);hi=Math.max(hi,s.ft)});
+ const step=Math.max(25,Math.ceil((hi-lo)/3/25)*25),min=Math.floor(lo/step)*step,max=Math.max(min+step,Math.ceil(hi/step)*step),left=48,right=w-10,top=12,bottom=h-26;
+ const x=s=>left+s.mi/Math.max(v.miles,.00001)*(right-left),y=s=>bottom-(s.ft-min)/(max-min)*(bottom-top);
+ c.font='11px system-ui';c.fillStyle=muted;c.strokeStyle=line;c.lineWidth=1;
+ for(let i=0;i<=3;i++){const value=min+(max-min)*i/3,yy=bottom-i*(bottom-top)/3;c.beginPath();c.moveTo(left,yy);c.lineTo(right,yy);c.stroke();c.textAlign='right';c.fillText(Math.round(value)+' ft',left-6,yy+4)}
+ c.beginPath();c.moveTo(left,bottom);v.samples.forEach(s=>c.lineTo(x(s),y(s)));c.lineTo(right,bottom);c.closePath();const g=c.createLinearGradient(0,top,0,bottom);g.addColorStop(0,'#55a7ff70');g.addColorStop(1,'#55a7ff08');c.fillStyle=g;c.fill();
+ c.beginPath();v.samples.forEach((s,i)=>{i?c.lineTo(x(s),y(s)):c.moveTo(x(s),y(s))});c.strokeStyle=accent;c.lineWidth=2;c.stroke();
+ c.fillStyle=muted;c.textAlign='center';for(let i=0;i<=3;i++){const xx=left+(right-left)*i/3;c.textAlign=i===3?'right':i===0?'left':'center';c.fillText((v.miles*i/3).toFixed(i===0?0:1)+' mi',xx,h-6)}
+ const s=v.samples[selected];if(s){c.beginPath();c.moveTo(x(s),top);c.lineTo(x(s),bottom);c.strokeStyle=accent;c.lineWidth=1;c.stroke();c.beginPath();c.arc(x(s),y(s),4,0,2*Math.PI);c.fillStyle=accent;c.fill();c.strokeStyle='#fff';c.lineWidth=1.5;c.stroke()}
+}
+function loadRouteLeaflet(){
+ if(window.L)return Promise.resolve();
+ if(!window.fitnessHQLeafletPromise)window.fitnessHQLeafletPromise=new Promise((resolve,reject)=>{
+ const script=document.createElement('script');script.src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';script.integrity='sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=';script.crossOrigin='';script.onload=resolve;script.onerror=()=>{script.remove();window.fitnessHQLeafletPromise=null;reject(Error('Map library unavailable'))};document.head.appendChild(script);
+ });
+ return window.fitnessHQLeafletPromise;
+}
+function mountRouteReview(root,route){
+ const el=root.querySelector('.route-review');if(!el||routeReviewMaps.has(el))return;
+ const v=routeReviewData(route.coords);if(v.points.length<2)return;
+ const mapDiv=el.querySelector('.review-leaflet'),note=el.querySelector('.review-map-note'),fit=el.querySelector('.review-fit'),outline=el.querySelector('.route-fallback'),chart=el.querySelector('.review-chart'),slider=el.querySelector('.review-scrubber'),output=el.querySelector('.review-point');
+ let selected=0,map=null,marker=null,loading=false,bounds=null;
+ const redraw=()=>{drawRouteCanvas(outline,v,selected);if(chart)drawRouteProfile(chart,v,selected)};
+ function inspect(value){
+ const target=v.miles*Number(value)/1000;let a=0,b=v.samples.length-1;while(a<b){const mid=(a+b)>>1;if(v.samples[mid].mi<target)a=mid+1;else b=mid}selected=a>0&&Math.abs(v.samples[a-1].mi-target)<Math.abs(v.samples[a].mi-target)?a-1:a;
+ const s=v.samples[selected];if(output)output.textContent=s.mi.toFixed(1)+' mi · '+Math.round(s.ft).toLocaleString()+' ft';if(marker)marker.setLatLng([s.p[1],s.p[0]]);redraw();
+ }
+ if(slider){slider.addEventListener('input',()=>inspect(slider.value));chart.addEventListener('pointerdown',e=>{const r=chart.getBoundingClientRect();slider.value=Math.round(1000*Math.max(0,Math.min(1,(e.clientX-r.left-48)/Math.max(1,r.width-58))));inspect(slider.value)});inspect(0)}
+ const startMap=async()=>{
+ if(loading||map||!el.isConnected)return;loading=true;
+ try{
+ await loadRouteLeaflet();if(!el.isConnected||!routeReviewMaps.has(el))return;
+ map=L.map(mapDiv,{scrollWheelZoom:false,zoomControl:true,attributionControl:true});
+ const ll=v.points.map(p=>[p[1],p[0]]);
+ const tiles=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'}).addTo(map);
+ tiles.on('tileerror',()=>{note.hidden=false;note.textContent='Some map tiles unavailable · route shown'});tiles.on('tileload',()=>{note.hidden=true});
+ L.polyline(ll,{color:'#fff',weight:8,opacity:.92,interactive:false}).addTo(map);
+ const track=L.polyline(ll,{color:'#267ad0',weight:5,opacity:1}).addTo(map);bounds=track.getBounds();
+ const dot=(p,color,label)=>L.circleMarker(p,{radius:7,color:'#fff',weight:2,fillColor:color,fillOpacity:1}).bindPopup(label).addTo(map);
+ if(!v.loop)dot(ll[ll.length-1],'#c38728','Finish');dot(ll[0],'#23865e',v.loop?'Start / finish':'Start');
+ if(v.elevation){const s=v.samples[selected];marker=L.circleMarker([s.p[1],s.p[0]],{radius:5,color:'#fff',weight:2,fillColor:'#267ad0',fillOpacity:1,interactive:false}).addTo(map)}
+ fit.hidden=false;fit.onclick=()=>{map.invalidateSize();map.fitBounds(bounds,{padding:[24,24],maxZoom:16})};
+ fit.onclick();note.textContent='Loading map tiles…';
+ }catch(err){if(map){map.remove();map=null}mapDiv.innerHTML='';mapDiv.style.display='none';note.hidden=false;note.textContent='Map unavailable · route outline';fit.hidden=true}
+ };
+ const observer=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting)){redraw();startMap();observer.disconnect()}},{rootMargin:'100px'});observer.observe(el);
+ const resize=new ResizeObserver(()=>{redraw();if(map&&mapDiv.clientWidth&&mapDiv.clientHeight)map.invalidateSize()});resize.observe(el);
+ routeReviewMaps.set(el,()=>{observer.disconnect();resize.disconnect();if(map)map.remove()});
+ if(!routeReviewCleanup){routeReviewCleanup=new MutationObserver(()=>{for(const [node,dispose] of routeReviewMaps){if(!node.isConnected){dispose();routeReviewMaps.delete(node)}}});routeReviewCleanup.observe(document.body,{childList:true,subtree:true})}
+}
+
 let currentRouteDraft=null;
 function renderSavedRoutes(){
  const el=document.getElementById('savedRoutesList');if(!el)return;
  const routes=data.savedRoutes||[];
- el.innerHTML=routes.length?routes.slice().sort((a,b)=>(b.savedAt||'').localeCompare(a.savedAt||'')).map(r=>'<div class="meal-row"><div style="min-width:0;flex:1"><strong>'+esc(r.name)+'</strong><div class="small">'+Number(r.distance||0).toFixed(1)+' mi · '+esc(r.surface||'Cycling')+(r.climb?' · '+Math.round(r.climb).toLocaleString()+' ft climbing':'')+' · Saved '+esc(r.savedAt||'')+'</div><div class="small">'+esc(r.start||'')+(r.end?' → '+esc(r.end):'')+'</div>'+(r.notes?'<p class="small">'+esc(r.notes)+'</p>':'')+'</div><div class="actions" style="margin:0;align-items:center"><button type="button" data-route-download="'+esc(r.id)+'">GPX</button>'+(r.mapUrl?'<a href="'+esc(r.mapUrl)+'" target="_blank" rel="noopener">Map</a>':'')+'<button type="button" class="danger" data-route-delete="'+esc(r.id)+'">Delete</button></div></div>').join(''):'<div class="empty">No saved routes yet. Build a route above and tap “Save to My Routes,” or import a GPX file.</div>';
+ el.innerHTML=routes.length?routes.slice().sort((a,b)=>(b.savedAt||'').localeCompare(a.savedAt||'')).map(r=>'<div class="saved-route-review"><div class="meal-row"><div style="min-width:0;flex:1"><strong>'+esc(r.name)+'</strong><div class="small">'+Number(r.distance||0).toFixed(1)+' mi · '+esc(r.surface||'Cycling')+(r.climb!=null?' · '+Math.round(r.climb).toLocaleString()+' ft climbing':'')+' · Saved '+esc(r.savedAt||'')+'</div>'+(r.notes?'<p class="small">'+esc(r.notes)+'</p>':'')+'</div><div class="actions" style="margin:0;align-items:center"><button type="button" data-route-download="'+esc(r.id)+'">GPX</button><button type="button" class="danger" data-route-delete="'+esc(r.id)+'">Delete</button></div></div><details data-saved-preview="'+esc(r.id)+'"><summary>Review route</summary><div class="saved-review-content"></div></details></div>').join(''):'<div class="empty">No saved routes yet. Build a route above and tap “Save to My Routes,” or import a GPX file.</div>';
+ el.querySelectorAll('[data-saved-preview]').forEach(detail=>detail.addEventListener('toggle',()=>{if(!detail.open)return;const route=data.savedRoutes.find(r=>r.id===detail.dataset.savedPreview),body=detail.querySelector('.saved-review-content');if(!route||body.childElementCount)return;body.innerHTML=routeReviewMarkup(route)+(route.mapUrl?'<a href="'+esc(route.mapUrl)+'" target="_blank" rel="noopener">Open route in BRouter</a>':'');mountRouteReview(body,route)}));
  el.querySelectorAll('[data-route-delete]').forEach(b=>b.onclick=()=>{data.savedRoutes=data.savedRoutes.filter(x=>x.id!==b.dataset.routeDelete);save()});
  el.querySelectorAll('[data-route-download]').forEach(b=>b.onclick=()=>{const route=data.savedRoutes.find(x=>x.id===b.dataset.routeDownload);if(!route)return;const xml=route.gpxData||makeRouteGpx(route);const blob=new Blob([xml],{type:'application/gpx+xml'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=(route.name||'fitness-hq-route').replace(/[^a-z0-9-_]+/gi,'-').toLowerCase()+'.gpx';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url)});
 }
@@ -1088,7 +1202,7 @@ document.getElementById('routeGpxImport').onchange=async e=>{
   if(coords.length<2)throw Error('The GPX file needs at least two valid route points.');
   let metres=0,climb=0;for(let i=1;i<coords.length;i++){metres+=haversine(coords[i-1],coords[i]);if(coords[i].length>2&&coords[i-1].length>2){const dz=coords[i][2]-coords[i-1][2];if(dz>0)climb+=dz}}
   const name=xml.getElementsByTagName('name')[0]?.textContent?.trim()||file.name.replace(/\.gpx$/i,'');
-  data.savedRoutes.push({id:crypto.randomUUID(),name,distance:metres/1609.344,climb:climb?climb*3.28084:0,surface:'Imported GPX',start:'Imported route',end:'',coords,savedAt:dateNow(),gpxData:raw,notes:'Imported from '+file.name});
+  data.savedRoutes.push({id:crypto.randomUUID(),name,distance:metres/1609.344,climb:coords.every(p=>Number.isFinite(p[2]))?climb*3.28084:null,surface:'Imported GPX',start:'Imported route',end:'',coords,savedAt:dateNow(),gpxData:raw,notes:'Imported from '+file.name});
   save();
  }catch(err){alert('Could not import route: '+err.message)}
  e.target.value='';
@@ -1142,40 +1256,14 @@ if(sameStartEnd){
   ({metres,ascent,descent}=measureRoute(coords));
  }
 }
-const routeLonlats=routePoints.map(p=>p[0]+','+p[1]).join('|');
-const miles=metres/1609.344,feet=ascent*3.28084,mins=f.get('minDistance')?Number(f.get('minDistance')):0,maxm=f.get('maxDistance')?Number(f.get('maxDistance')):Infinity,maxc=f.get('maxClimb')?Number(f.get('maxClimb')):Infinity;
-const warnings=[];if(miles<mins||miles>maxm)warnings.push('Distance is outside your requested range.');if(feet>maxc)warnings.push('Climbing exceeds your requested maximum.');if(!coords.some(c=>c.length>2))warnings.push('Elevation was not included by the routing response; climbing could not be calculated.');
-const routeName='FITNESS HQ '+(sameStartEnd?'loop ':'')+rideStyle+' cycling route',gpxParams=new URLSearchParams({lonlats:routeLonlats,profile:routerProfile,alternativeidx:'0',format:'gpx',trackname:routeName});
-const gpxUrl='https://brouter.de/brouter?'+gpxParams.toString();
-out.innerHTML='<div class="workout-glossary"><strong>Route calculated</strong><p>'+start.label+' → '+end.label+'</p><div id="routePreviewMap" class="route-map" role="img" aria-label="Map preview of the calculated cycling route"></div><div class="grid"><div><div class="small">DISTANCE</div><strong>'+miles.toFixed(1)+' mi</strong></div><div><div class="small">CLIMBING</div><strong>'+(coords.some(c=>c.length>2)?Math.round(feet).toLocaleString()+' ft':'Not available')+'</strong></div><div><div class="small">DESCENT</div><strong>'+(coords.some(c=>c.length>2)?Math.round(descent*3.28084).toLocaleString()+' ft':'Not available')+'</strong></div></div>'+(warnings.length?'<p class="small" style="color:var(--amber)">'+warnings.join(' ')+'</p>':'<p class="small">This route meets the distance and climbing filters you entered.</p>')+'<div class="actions"><button type="button" class="primary" id="downloadRoute">Download GPX</button><button type="button" id="saveCurrentRoute">Save to My Routes</button><a href="https://brouter.de/brouter-web/#map=12/'+start.lat+'/'+start.lon+'&lonlats='+routePoints.map(p=>p[0]+','+p[1]).join(';')+'&profile='+encodeURIComponent(routerProfile)+'" target="_blank" rel="noopener">Open route in BRouter map</a></div><p class="small">'+(sameStartEnd?'Loop route: starts and finishes at '+start.label+'. Target distance: '+(Number(f.get('loopDistance'))||15)+' mi; actual distance may differ. ':'Point-to-point route: '+start.label+' to '+end.label+'. ')+'Selected: '+(rideStyle==='road'?'road bike':'gravel bike')+'. The routing engine uses its road profile for road rides and its general cycling profile for gravel/mixed rides; it does not guarantee every surface is suitable. Inspect the route before riding.</p><p class="small">GPX is a route file you can upload to a route service. It does not automatically sync to an account.</p></div>';
-async function showRoutePreview(coords){
- const el=document.getElementById('routePreviewMap');if(!el)return;
- if(!window.L){
-  if(!window.fitnessHQLeafletPromise){
-   window.fitnessHQLeafletPromise=new Promise((resolve,reject)=>{
-    const script=document.createElement('script');script.src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';script.integrity='sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=';script.crossOrigin='';script.onload=resolve;script.onerror=()=>reject(Error('Map library could not be loaded.'));
-    document.head.appendChild(script);
-   });
-  }
-  try{await window.fitnessHQLeafletPromise}catch(err){el.innerHTML='<div class="small" style="padding:16px">Map preview unavailable. Use “Open route in BRouter map” to view this route.</div>';return}
- }
- if(window.fitnessHQRouteMap){window.fitnessHQRouteMap.remove();window.fitnessHQRouteMap=null}
- const map=L.map(el,{scrollWheelZoom:false}).setView([coords[0][1],coords[0][0]],13);
- window.fitnessHQRouteMap=map;
- L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'}).addTo(map);
- const latlngs=coords.map(p=>[p[1],p[0]]);
- const line=L.polyline(latlngs,{color:'#258cf0',weight:5,opacity:.9}).addTo(map);
- L.circleMarker(latlngs[0],{radius:7,color:'#fff',weight:2,fillColor:'#20a36b',fillOpacity:1}).bindPopup('Start').addTo(map);
- L.circleMarker(latlngs[latlngs.length-1],{radius:7,color:'#fff',weight:2,fillColor:'#e7a23b',fillOpacity:1}).bindPopup('Finish').addTo(map);
- map.fitBounds(line.getBounds(),{padding:[24,24]});
- setTimeout(()=>map.invalidateSize(),100);
-}
-currentRouteDraft={id:crypto.randomUUID(),name:(sameStartEnd?'Flemington loop':'Cycling route')+' · '+miles.toFixed(1)+' mi',distance:miles,climb:feet,surface:rideStyle==='road'?'Road':rideStyle==='gravel'?'Gravel':'Mixed surface',start:start.label,end:end.label,coords:coords.map(p=>p.slice()),savedAt:dateNow(),mapUrl:'https://brouter.de/brouter-web/#map=12/'+start.lat+'/'+start.lon+'&lonlats='+routePoints.map(p=>p[0]+','+p[1]).join(';')+'&profile='+encodeURIComponent(routerProfile)};
-document.getElementById('saveCurrentRoute').onclick=()=>{if(!currentRouteDraft)return;data.savedRoutes=data.savedRoutes||[];data.savedRoutes.push({...currentRouteDraft});save();document.getElementById('saveCurrentRoute').textContent='Saved';document.getElementById('saveCurrentRoute').disabled=true};
-showRoutePreview(coords);
-document.getElementById('downloadRoute').onclick=async()=>{
-try{const gpxResponse=await fetch(gpxUrl);if(!gpxResponse.ok)throw Error('GPX download service unavailable');const blob=new Blob([await gpxResponse.text()],{type:'application/gpx+xml'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='fitness-hq-route.gpx';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url)}catch(err){window.open(gpxUrl,'_blank','noopener');status.textContent='Your browser opened the GPX service directly. Save the GPX file from that page.'}
-};
+const review=routeReviewData(coords),miles=review.miles,feet=review.up,mins=f.get('minDistance')?Number(f.get('minDistance')):0,maxm=f.get('maxDistance')?Number(f.get('maxDistance')):Infinity,maxc=f.get('maxClimb')?Number(f.get('maxClimb')):Infinity;
+const warnings=[];if(miles<mins||miles>maxm)warnings.push('Distance is outside your requested range.');if(feet!==null&&feet>maxc)warnings.push('Climbing exceeds your requested maximum.');if(feet===null)warnings.push('Elevation was not included for the complete track; climbing could not be calculated.');if(sameStartEnd&&!review.loop)warnings.push('The routed track does not close at its start.');
+currentRouteDraft={id:crypto.randomUUID(),name:(sameStartEnd?'Cycling loop':'Cycling route')+' · '+miles.toFixed(1)+' mi',distance:miles,climb:feet,surface:(rideStyle==='road'?'Road':rideStyle==='gravel'?'Gravel':'Mixed surface')+' preference (unverified)',start:start.label,end:end.label,coords:coords.map(p=>p.slice()),savedAt:dateNow(),mapUrl:'https://brouter.de/brouter-web/#map=12/'+start.lat+'/'+start.lon+'&lonlats='+routePoints.map(p=>p[0]+','+p[1]).join(';')+'&profile='+encodeURIComponent(routerProfile)};
+out.innerHTML='<div class="workout-glossary"><strong>Route review</strong><p class="small">'+esc(sameStartEnd?start.label:start.label+' → '+end.label)+'</p>'+routeReviewMarkup(currentRouteDraft)+(warnings.length?'<p class="small" style="color:var(--amber)">'+esc(warnings.join(' '))+'</p>':'<p class="small">This route meets the distance and climbing filters you entered.</p>')+'<div class="actions"><button type="button" class="primary" id="downloadRoute">Download GPX</button><button type="button" id="saveCurrentRoute">Save to My Routes</button><a href="'+esc(currentRouteDraft.mapUrl)+'" target="_blank" rel="noopener">Open route in BRouter</a></div><p class="small">Surface, traffic and access are not verified. Inspect the route and current conditions before riding.</p></div>';
+const draft=currentRouteDraft;
+document.getElementById('saveCurrentRoute').onclick=()=>{data.savedRoutes=data.savedRoutes||[];if(!data.savedRoutes.some(r=>r.id===draft.id)){data.savedRoutes.push({...draft});save()}const button=document.getElementById('saveCurrentRoute');if(button){button.textContent='Saved';button.disabled=true}};
+mountRouteReview(out,draft);
+document.getElementById('downloadRoute').onclick=()=>downloadTrainingRoute(draft);
 status.textContent='Route ready. Review it carefully before riding.';
 }catch(err){status.textContent='Could not build route: '+err.message+' Public map services can occasionally be unavailable or rate-limited.'}
 finally{btn.disabled=false}
