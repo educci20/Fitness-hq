@@ -282,7 +282,8 @@ nav#nav button{flex:0 0 auto;white-space:nowrap}
 </div>
 <div class="actions" id="mealTabs"><button class="active" data-meal-tab="library">Recipe library</button><button data-meal-tab="week">My weekly prep</button><button data-meal-tab="shopping">Shopping list</button><button data-meal-tab="inventory">Ready to eat</button><button data-meal-tab="log">Food log</button></div>
 <div id="mealLibraryPanel" class="section">
-<div class="row" style="flex-wrap:wrap"><div><h2>Meal prep library</h2><div class="small">Tap any recipe to see ingredients, batch quantities, steps, and estimated nutrition.</div></div><select id="mealCategory" style="max-width:170px"><option value="All">All meals</option><option>Breakfast</option><option>Lunch</option><option>Dinner</option><option>Snack</option></select></div>
+<div class="card section" id="mealRecommendationsCard"><div class="row" style="flex-wrap:wrap;align-items:center"><div><div class="meal-meta">BASED ON YOUR FOOD PROFILE</div><h2 style="margin:4px 0">Recommended meals</h2><div class="small" id="mealRecommendationNote">Your highest-matching recipes appear here. Update your preferences or refresh to recalculate.</div></div><button type="button" class="primary" id="refreshMealRecommendations">↻ Refresh recommendations</button></div><div id="mealRecommendations" class="three section"></div></div>
+<div class="row section" style="flex-wrap:wrap"><div><h2>Meal prep library</h2><div class="small">Tap any recipe to see ingredients, batch quantities, steps, and estimated nutrition.</div></div><select id="mealCategory" style="max-width:170px"><option value="All">All meals</option><option>Breakfast</option><option>Lunch</option><option>Dinner</option><option>Snack</option></select></div>
 <div id="mealLibrary" class="three section"></div>
 <div id="recipeDetail" class="card section" style="display:none"></div>
 </div>
@@ -665,7 +666,7 @@ function mealTasteEnsure(){
 }
 let mealTasteStep=0;
 function mealTasteOpen(){mealTasteEnsure();mealTasteStep=0;mealTasteRender();const w=document.getElementById('mealTasteWizard');w.style.display='block';w.setAttribute('aria-hidden','false');document.body.style.overflow='hidden'}
-function mealTasteClose(){const w=document.getElementById('mealTasteWizard');w.style.display='none';w.setAttribute('aria-hidden','true');document.body.style.overflow='';mealTasteSave();renderMealTasteSummary()}
+function mealTasteClose(){const w=document.getElementById('mealTasteWizard');w.style.display='none';w.setAttribute('aria-hidden','true');document.body.style.overflow='';mealTasteSave();renderMealHQ()}
 function mealTasteSave(){mealTasteEnsure();localStorage.setItem(KEY,JSON.stringify(data))}
 function mealTasteRender(){
  mealTasteEnsure();const step=mealTasteSteps[mealTasteStep],p=data.mealProfile;
@@ -714,9 +715,13 @@ function activeMealTab(tab){document.querySelectorAll('[data-meal-tab]').forEach
 function renderMealHQ(){
  mealTasteEnsure();renderMealTasteSummary();
  let cat=document.getElementById('mealCategory').value;
- const list=mealLibrary.filter(x=>cat==='All'||x.category===cat).slice().sort((a,b)=>mealPreferenceScore(b)-mealPreferenceScore(a));
+ const ranked=mealLibrary.slice().sort((a,b)=>mealPreferenceScore(b)-mealPreferenceScore(a));
+ const top=ranked.slice(0,3);document.getElementById('mealRecommendations').innerHTML=top.map((x,i)=>'<div class="meal-card"><div class="meal-meta">'+(i===0?'TOP MATCH':i===1?'ALSO A GOOD MATCH':'ANOTHER OPTION')+'</div><h3>'+esc(x.name)+'</h3><div class="small">'+x.prep+' · '+x.protein+'g protein · ~'+x.calories+' kcal</div><button type="button" class="primary" data-recommended-recipe="'+x.id+'">View recipe</button></div>').join('');
+ document.getElementById('mealRecommendationNote').textContent=data.mealProfile.completed?'Re-ranked using your saved likes, dislikes, ingredients, and recipe feedback.':'Build your food profile to make these recommendations more personal.';
+ const list=ranked.filter(x=>cat==='All'||x.category===cat);
  document.getElementById('mealLibrary').innerHTML=list.map(x=>{const fb=data.mealProfile.feedback[x.id]||'',score=mealPreferenceScore(x);return '<div class="meal-card"><div class="meal-meta">'+esc(x.category)+' · '+x.servings+' servings</div><h3>'+esc(x.name)+'</h3><div class="small">'+x.prep+' · '+x.protein+'g protein/serving · ~'+x.calories+' kcal</div>'+(data.mealProfile.completed?'<div class="meal-match">'+(score>0?'Matches some of your preferences':score<0?'Lower priority based on your feedback':'Suggested for you to try')+'</div>':'')+'<button data-recipe="'+x.id+'">View recipe</button><button type="button" data-shop-recipe="'+x.id+'">Add ingredients to list</button><div class="meal-feedback"><button type="button" class="'+(fb==='love'?'selected':'')+'" data-meal-feedback="'+x.id+'" data-value="love">♥ I like this</button><button type="button" class="'+(fb==='dislike'?'selected':'')+'" data-meal-feedback="'+x.id+'" data-value="dislike">Not for me</button></div></div>'}).join('');
- document.querySelectorAll('[data-recipe]').forEach(b=>b.onclick=()=>showRecipe(b.dataset.recipe));document.querySelectorAll('[data-shop-recipe]').forEach(b=>b.onclick=()=>{const m=mealById(b.dataset.shopRecipe);if(m){addRecipeToShoppingList(m.id,m.servings);activeMealTab('shopping')}});
+ document.querySelectorAll('[data-recommended-recipe]').forEach(b=>b.onclick=()=>showRecipe(b.dataset.recommendedRecipe));document.getElementById('refreshMealRecommendations').onclick=()=>{renderMealHQ();document.getElementById('mealRecommendationNote').textContent='Recommendations refreshed using your latest saved preferences.';};
+  document.querySelectorAll('[data-recipe]').forEach(b=>b.onclick=()=>showRecipe(b.dataset.recipe));document.querySelectorAll('[data-shop-recipe]').forEach(b=>b.onclick=()=>{const m=mealById(b.dataset.shopRecipe);if(m){addRecipeToShoppingList(m.id,m.servings);activeMealTab('shopping')}});
  document.querySelectorAll('[data-meal-feedback]').forEach(b=>b.onclick=()=>mealSetFeedback(b.dataset.mealFeedback,b.dataset.value));
  document.getElementById('stockRecipe').innerHTML='<option value="">Custom meal</option>'+mealLibrary.map(x=>'<option value="'+x.id+'">'+esc(x.name)+'</option>').join('');
  document.getElementById('foodLogRecipe').innerHTML='<option value="">Choose a prepared recipe (optional)</option>'+mealLibrary.map(x=>'<option value="'+x.id+'">'+esc(x.name)+'</option>').join('');
