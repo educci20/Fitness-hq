@@ -20,7 +20,9 @@ Open `index.html` in a modern browser. For best compatibility, use a local stati
 - Anyone with access to the same browser profile may be able to view the stored data.
 
 ## Included
-Dashboard, editable weekly schedule, workout log, exercise notes, cycling log, century-distance indicator, weight/waist/body-fat log, weight trend chart, freezer-meal inventory, meal-prep checklist, settings, JSON export/import, and local reset.
+Dashboard, editable weekly schedule, workout log, exercise notes, cycling log, century-distance indicator, weight/waist/body-fat log, weight trend chart, meal-prep inventory and checklist, settings, JSON export/import, and local reset.
+
+Personal Trainer interview plus a floating, local rule-based chat panel with activity and weekly check-ins. Chat history and interview answers stay in browser storage. It does not use a live AI model or send background notifications.
 
 ## Important training note
 The exercise library is informational, not medical clearance. The app does not prescribe lower-body rehabilitation. Given the documented left-knee surgical history and pain with some movements, use lower-body exercises and loading only as cleared by the treating orthopedic clinician or physical therapist. Do not train through pain.
